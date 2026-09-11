@@ -1,0 +1,48 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "wayfinder"
+version = "0.1.0"
+description = "Recommending internal role moves for employees with sparse profiles."
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{ name = "Joe Daniel A" }]
+# Only what the code imports today. Later-phase stack pieces (sentence-transformers,
+# faiss-cpu, networkx, lightgbm, fastapi, uvicorn) are added when the code that uses
+# them lands, not before.
+dependencies = [
+    "numpy>=1.26",
+    "pandas>=2.2",
+    "pyarrow>=15",
+    "pydantic>=2.6",
+    "pyyaml>=6",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/wayfinder"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "N"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["wayfinder", "eval"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# `eval/` is repo tooling, not part of the installed package; importing it from tests
+# needs the repo root on sys.path.
+pythonpath = ["."]
+addopts = "-ra"
