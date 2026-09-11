@@ -543,6 +543,13 @@ Choices made while implementing the three required baselines:
 effort as Wayfinder. None of these is tuned. If Wayfinder is tuned on a validation
 split and the baselines are not, part of the gap is tuning effort, not method.
 
+**Observed on the synthetic smoke run** (this is structure, not a result). Under
+`occupation` labels, BM25 over titles covered only about a fifth of queries. A
+query's best BM25 match is almost always its own occupation's document, which the
+harness removes as the current role. Only token overlap *across* occupations
+remains. So this baseline's coverage depends heavily on D-013. Under
+`normalized_title` labels it behaves quite differently.
+
 ---
 
 ## D-017 — Skill-snapshot leakage
