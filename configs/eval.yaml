@@ -1,0 +1,56 @@
+# Evaluation on real career-transition data.
+#
+# No dataset has been chosen yet (data/README.md), so running this today fails with a
+# pointer to the README. Every real-data metric is TBD until then. Use
+# configs/eval_smoke.yaml to check the plumbing on synthetic data.
+#
+# Keys tagged D-### are author-owned decisions; see DECISIONS.md.
+# tests/test_eval_run.py checks this file matches the code defaults.
+
+wayfinder_config: null               # null = configs/default.yaml (O*NET paths, titles)
+output_dir: artifacts/eval
+
+data:
+  source: files
+  positions: data/raw/transitions/positions.csv
+  person_skills: data/raw/transitions/person_skills.csv
+  column_map: {}                     # source column -> schema column
+  synthetic:
+    n_people: 400
+    seed: 0
+    missing_department_rate: 0.1
+
+split:
+  cutoff_date: null                  # D-012  explicit date overrides the quantile
+  cutoff_quantile: 0.8               # D-012  of move dates
+  horizon_days: 730                  # D-012  next move must start within this window
+  internal_moves_only: false         # D-012
+
+labels:
+  strategy: occupation               # D-013  occupation | normalized_title | soc_major_group
+  drop_same_label_moves: true        # D-013
+
+thinning:
+  mode: simulated                    # D-014  simulated | natural
+  levels: [0, 1, 3, 5, 10]           # D-014
+  include_full: true                 # D-014
+  population: common                 # D-014  common | all_eligible
+  seed: 0
+  bucket_edges: [0, 1, 2, 4, 6, 11, 21]   # D-014
+
+metrics:
+  precision_k: 5
+  recall_k: 10
+  k_max: 100
+  min_score: 0.0                     # D-015  shown iff score > min_score
+  min_score_overrides: {}            # D-015  per method
+  n_bootstrap: 1000
+  ci_level: 0.95
+  seed: 0
+
+baselines:
+  methods: [cosine_skills, dept_popularity, bm25_titles]
+  department_source: auto            # D-016  field | soc_major_group | auto
+  popularity_fallback: none          # D-016  none | global
+  bm25_k1: 1.2
+  bm25_b: 0.75

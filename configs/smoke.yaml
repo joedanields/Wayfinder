@@ -1,0 +1,7 @@
+# Wayfinder config for the smoke run: the O*NET *fixture* (synthetic values) instead of
+# a real download. Used only by configs/eval_smoke.yaml.
+
+paths:
+  onet_raw: tests/fixtures/onet
+  onet_interim: artifacts/smoke/onet_interim
+  artifacts: artifacts/smoke

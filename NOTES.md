@@ -91,6 +91,26 @@ A string that names several nodes in the winning tier ("Mathematics" is both a s
 and a knowledge element) splits its weight evenly. The curated alias file is the
 intended way to resolve such cases.
 
+### 2026-09-11 — The harness, not the method, owns the shared post-processing
+
+Methods return raw ranked labels. `eval/metrics.py::shown` then drops the current
+role, applies the score threshold, de-duplicates and truncates, identically for every
+method. A method could otherwise gain or lose points through its own filtering.
+Methods are asked for `k_max + 1`, so that removing the current role still leaves
+`k_max`. Ground truth lives on `EvalCase`, never on `Query`, so a method cannot read
+it. The class is `EvalCase`, not `TestCase`, because pytest would try to collect a
+`Test*` class.
+
+### 2026-09-11 — A synthetic career world for the smoke run
+
+`eval/synthetic.py` generates careers from hand-written role and move tables, using
+titles that resolve against the O*NET fixture. It exists only so the whole harness
+(occupation labels, department proxy, split, thinning, all baselines, report) can be
+run before any real data exists. Reports from it carry a "SYNTHETIC DATA: NOT A RESULT"
+banner. The end-to-end tests assert only structure, never values. One structural fact
+is asserted: the skill-cosine baseline covers nobody at 0 skills. It also reproduces
+the skill-snapshot leak (D-017) on purpose.
+
 ### 2026-09-11 — The title prior is computed on the fly; `build-prior` freezes it
 
 Building the prior from the cached IR takes a few seconds, so `wayfinder prior` just

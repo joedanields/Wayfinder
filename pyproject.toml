@@ -43,6 +43,7 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "N"]
 [tool.ruff.lint.per-file-ignores]
 # Fixture builders are data tables; one record per line reads better than wrapping.
 "tests/fixtures/*.py" = ["E501"]
+"eval/synthetic.py" = ["E501"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["wayfinder", "eval"]

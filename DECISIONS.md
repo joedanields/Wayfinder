@@ -31,6 +31,15 @@ off, with date), `SUPERSEDED`.
 | D-009 | Combining several nodes that land on one skill | `priors.aggregation` | `max` | OPEN |
 | D-010 | Frequency vs distinctiveness in the title prior | `priors.weighting` | `tfidf` | OPEN (default set by author's instruction; rationale needs sign-off) |
 | D-011 | Source of P(skill \| title) | `priors.source` | `onet` | OPEN (blocked on postings data) |
+| D-012 | Temporal cutoff and test window | `split.*` | 0.8 quantile of move dates, 730-day horizon, all moves | OPEN |
+| D-013 | What counts as a correct prediction | `labels.strategy`, `labels.drop_same_label_moves` | `occupation`, drop same-label moves | OPEN (**circularity risk; most likely to be attacked**) |
+| D-014 | Profile thinning protocol and buckets | `thinning.*` | simulated, nested, levels 0/1/3/5/10, common population | OPEN |
+| D-015 | Coverage threshold and metric conventions | `metrics.min_score`, `metrics.min_score_overrides` | score > 0 | OPEN (**decide before quoting coverage**) |
+| D-016 | Baseline fairness details | `baselines.department_source`, `baselines.popularity_fallback` | `auto`, `none` | OPEN |
+| D-017 | Skill-snapshot leakage | none (needs a mitigation decision) | accepted and documented | OPEN |
+
+Not yet arisen (see the end of this file): evidence-tier confidence weights, negative
+sampling, and interpretation of results.
 
 ---
 
@@ -378,6 +387,200 @@ occupation profiles.
 job nods") cannot be judged until O*NET is downloaded: **TBD**. With O*NET alone,
 "Data Engineer" and "Data Scientist" get the same distribution if they resolve to the
 same occupation. That will be one of the first things an interviewer probes.
+
+---
+
+## D-012 — Temporal cutoff and test window
+
+- **Status:** OPEN
+- **Config keys:** `split.cutoff_date` (null), `split.cutoff_quantile` (0.8),
+  `split.horizon_days` (730), `split.internal_moves_only` (false)
+- **Code:** `eval/split.py`
+
+| Option | What it buys | What it costs |
+|---|---|---|
+| cutoff at the 0.8 quantile of move dates (default) | Adapts to any dataset, and roughly the last 20% of moves become test candidates. | T moves whenever the data changes, so runs on different dataset versions are not comparable. Pin `cutoff_date` once a dataset is chosen. |
+| fixed `cutoff_date` | Comparable across runs. | Has to be chosen from the data's date histogram. |
+| rolling origin, several cutoffs averaged (not implemented) | More test cases, plus variance across time. | More compute and more reporting. |
+| `horizon_days` 730 | Test moves are ones a recommendation at T could plausibly influence. | Drops slow movers. Shorter horizons mean fewer cases; `null` counts every eventual move. |
+| `internal_moves_only` true | Matches the product: moves within one employer. | Public histories are mostly cross-company, so few cases would remain. It also relies on company names matching exactly, and no company normalisation is implemented. |
+
+**What breaks it.**
+
+1. Survivorship. People who never move, or move after the horizon, are dropped. The
+   eval measures "given someone moves, where to?", not "will they move?", and coverage
+   is computed over movers only.
+2. Right-censoring. If the data was scraped soon after T + horizon, late moves are
+   under-recorded.
+3. A test person's own pre-T moves are in training. That is correct for a temporal
+   holdout, but worth saying out loud.
+
+---
+
+## D-013 — What counts as a correct prediction
+
+- **Status:** OPEN. **This is the decision most likely to be attacked in an interview.**
+- **Config keys:** `labels.strategy` (`occupation`), `labels.drop_same_label_moves`
+  (true)
+- **Code:** `eval/labels.py`
+
+| Option | What it buys | What it costs |
+|---|---|---|
+| `occupation`: the same top O*NET occupation (default) | A clean shared label space (~1k labels). Tolerant of title noise ("Sr. SWE" and "Software Developer" are the same role). | Ground truth passes through Wayfinder's own title resolver (see below). Resolver errors become label noise. Distinct real roles collapse, e.g. Data Engineer and Data Scientist if they share a SOC code. |
+| `normalized_title`: the same normalised title string | No model inside the ground truth; the most stringent option. | Every title variant is its own role, so near misses count as wrong and every method scores near zero. The harness can't tell methods apart. |
+| `soc_major_group`: the same 2-digit SOC group | Robust and dense. | About 23 labels, so a near-random guess scores well. |
+
+`drop_same_label_moves: true` removes moves whose next label equals the current one,
+such as promotions within one occupation. The harness also removes the current label
+from every method's recommendations, so those moves would be unreachable anyway. The
+alternative is to keep them and allow "stay" as a recommendation, which evaluates a
+different product question.
+
+**Why this default.** It is the only label space where title noise does not swamp the
+metric.
+
+**What breaks it: circularity.** Wayfinder will use the same `TitleResolver` for
+profiles and candidates. If ground truth is produced by that resolver too, Wayfinder
+gets credit for agreeing with itself. A resolver error that sends both the current and
+the next title to the same wrong occupation even counts as a hit. Mitigations, none
+implemented:
+
+- (a) Freeze a separate, stricter label resolver (exact aliases only) for ground truth.
+- (b) Hand-label a sample of truth titles and report resolver accuracy. **TBD, needs
+  data.**
+- (c) Always report `normalized_title` results alongside, as a non-circular check.
+
+Also, positions whose titles don't resolve are dropped (`unlabelled_title` in the
+split stats). That drop is biased: unusual titles are removed from the eval.
+
+---
+
+## D-014 — Profile thinning protocol and thinness buckets
+
+- **Status:** OPEN
+- **Config keys:** `thinning.mode` (`simulated`), `thinning.levels` (0, 1, 3, 5, 10),
+  `thinning.include_full` (true), `thinning.population` (`common`),
+  `thinning.bucket_edges` (0, 1, 2, 4, 6, 11, 21)
+- **Code:** `eval/thinning.py`
+
+| Option | What it buys | What it costs |
+|---|---|---|
+| `simulated` + `common` (default) | The same people are in every bucket, so bucket differences are caused by thinness alone. Subsets are nested (one seeded permutation per person, then its prefixes). | Only people with at least 10 skills: a rich-profile population. Real thin-profile employees may differ systematically (role type, seniority). |
+| `simulated` + `all_eligible` | More people and more cases. | Buckets mix populations: the rich buckets hold only rich people, which confounds thinness with who people are. |
+| `natural` | The real thinness distribution. | No control: a profile might be thin *because of* the role type. It is also not what CLAUDE.md prescribes. |
+
+**What breaks it.**
+
+1. Removal is uniform at random, which assumes skills are missing at random. Real
+   sparse profiles are not like that: people omit generic skills and keep distinctive
+   ones, or list only what a keyword filter wanted. Drop-most-common-first and
+   drop-least-common-first are alternatives, neither implemented.
+2. Under `common`, the level-0 bucket is "rich-profile people with their skills
+   hidden", not "people who recorded no skills". The headline claim about thin
+   profiles transfers only as far as those two groups are alike.
+3. `levels` and `bucket_edges` shape the headline chart's x-axis. Per-query results
+   are saved, so the chart can be re-bucketed without re-running.
+
+---
+
+## D-015 — Coverage threshold and metric conventions
+
+- **Status:** OPEN. **Decide this before quoting any coverage number.**
+- **Config keys:** `metrics.min_score` (0.0, strict `>`),
+  `metrics.min_score_overrides` ({}), `metrics.k_max` (100)
+- **Code:** `eval/metrics.py`, `eval/report.py`
+
+| Option | What it buys | What it costs |
+|---|---|---|
+| threshold 0, strict (default) | Method-agnostic, no calibration: coverage means "got any recommendation with positive score". | Scores aren't comparable across methods. Popularity and BM25 score above 0 whenever they output anything, so their coverage is high by construction. |
+| per-method native thresholds | Can mirror real product behaviour. | Arbitrary, and tuning them moves headline coverage. |
+| calibrate each method to P(correct) on a validation split, then one shared probability threshold (not implemented) | Comparable across methods; the principled version of "confidence threshold". | Needs a validation split and a calibration step. |
+
+Other conventions, all visible in the report header:
+
+- The headline precision is over *all* queries, with uncovered queries scoring 0.
+  `precision_covered` is reported separately.
+- precision@5 has a ceiling of 0.2 with one true next role.
+- MRR is computed over at most `k_max` = 100 shown items.
+- Ties are broken by label; no optimistic or pessimistic tie handling.
+  Popularity produces ties.
+
+**What breaks it.** CLAUDE.md calls coverage "the honest metric". At threshold 0 it
+only measures "did the method output anything". The meaningful version needs
+calibrated confidence. Without that, a method that always outputs its guess scores
+full coverage.
+
+---
+
+## D-016 — Baseline fairness details
+
+- **Status:** OPEN
+- **Config keys:** `baselines.department_source` (`auto`),
+  `baselines.popularity_fallback` (`none`), `baselines.bm25_k1` / `bm25_b`
+- **Code:** `eval/baselines/`
+
+Choices made while implementing the three required baselines:
+
+- **Department.** Public histories rarely record departments. `auto` uses the recorded
+  department where present, and otherwise the SOC major group of the title
+  (`soc:15`). The alternatives: `field` only, which covers nobody without a department
+  and so is a strawman; or `soc_major_group` only, which is consistent but computed by
+  Wayfinder's resolver (the same circularity as D-013).
+- **Popularity fallback.** `none` is exactly "same-department popularity". `global`
+  gives unknown departments overall popularity, which is a different and stronger
+  baseline. Global popularity is the classic hard-to-beat recommender baseline.
+  Whether it should be a *fourth* baseline is your call, since CLAUDE.md lists three.
+- **Cosine.** Role vectors count raw skill strings over training holders. The query is
+  a binary vector, and there is no IDF. A TF-IDF version would be a stronger baseline.
+- **BM25.** One document per label, made of the distinct normalised titles held under
+  it. The query is the current title only; history titles are ignored.
+- **Shared rules, applied by the harness rather than by each method.** Only labels
+  seen in training can be recommended, and `truth_in_candidate_pool` is reported as
+  the recall ceiling. The current label is removed. Every method gets the same
+  threshold and truncation.
+
+**What breaks it.** A baseline is only a fair comparison if it gets the same tuning
+effort as Wayfinder. None of these is tuned. If Wayfinder is tuned on a validation
+split and the baselines are not, part of the gap is tuning effort, not method.
+
+---
+
+## D-017 — Skill-snapshot leakage
+
+- **Status:** OPEN. There is no config key: this needs a decision on mitigation, not
+  a parameter.
+
+Profile skills are undated snapshots, usually scraped *after* the cutoff. A test
+person's skills can include skills picked up in, or for, their post-cutoff role, so
+the answer leaks into the query. Training role vectors use the same snapshots. The
+leak affects every skill-using method (the cosine baseline and Wayfinder) but not the
+title and department baselines. It therefore biases the comparison *in favour of
+skill-based methods*, and it grows with profile richness.
+
+| Option | What it buys | What it costs |
+|---|---|---|
+| accept and document (current) | Honest and cheap. | Every skill-based number is optimistic by an unknown amount. |
+| drop test skills characteristic of the truth role | Removes the obvious leak. | Uses the label to edit the query, which is a different bias. |
+| use only data with dated skills (endorsements, certifications) | Removes the leak properly. | Constrains the dataset choice. |
+| lean on thinning | At levels 0 and 1 almost nothing can leak. | Doesn't help the rich buckets. |
+
+**Interpretation.** The rich-profile bucket is the most inflated, and that is exactly
+where the headline claims "comparable". If Wayfinder and the cosine baseline are both
+inflated there, "comparable on rich profiles" may be an artefact. "Better on thin
+profiles" is less affected. The synthetic world reproduces this leak by construction.
+
+---
+
+## Not yet arisen
+
+Decisions CLAUDE.md reserves for the author that no code has needed yet:
+
+- **Confidence weights for the evidence tiers** (explicit / title-inferred /
+  graph-adjacent). They belong to the profile module, which has not been started. D-003
+  and D-010 both constrain them.
+- **Negative sampling strategy.** It belongs to the learned reranker (phase 3).
+- **Interpretation of any result.** There are no real results. Every real-data metric
+  is **TBD**.
 
 ---
 

@@ -1,0 +1,17 @@
+# Plumbing check: runs the full harness on a synthetic career world against the O*NET
+# fixture. The output is watermarked SYNTHETIC and is NOT a result.
+
+wayfinder_config: configs/smoke.yaml
+output_dir: artifacts/eval_smoke
+
+data:
+  source: synthetic
+  synthetic:
+    n_people: 600
+    seed: 0
+
+thinning:
+  levels: [0, 1, 3, 5]
+
+metrics:
+  n_bootstrap: 200
