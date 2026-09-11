@@ -28,6 +28,14 @@ judge knows about the defendant, not the reverse.
 `uv sync` creates `.venv` and installs the project plus the `dev` dependency group
 from `uv.lock`, so `make setup` is reproducible. The lockfile is committed.
 
+### 2026-09-11 — IR string columns are `object` + `None`, on pandas 2 or 3
+
+uv resolves pandas 3, which infers its own string dtype (`str`, NaN for missing) for
+new columns and for parquet reads. The IR contract is plain `object` columns with
+`None` for missing, enforced at the two boundaries: the end of `build_ir` and
+`read_ir`. The alternative was pinning `pandas<3`. That was rejected because the pin
+would have to be lifted eventually, and the boundary normalisation costs one function.
+
 ### 2026-09-11 — `data/README.md` is not committed
 
 CLAUDE.md asks for it and also says to never commit anything under `data/`. The

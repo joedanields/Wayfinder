@@ -1,0 +1,113 @@
+O*NET-SOC Code	Title	Element ID	Element Name	Scale ID	Scale Name	Data Value	N	Standard Error	Lower CI Bound	Upper CI Bound	Recommend Suppress	Not Relevant	Date	Domain Source
+15-1252.00	Software Developers	2.C.1.a	Administration and Management	IM	Importance	2.5	8	0.21	2.1	2.9	N	n/a	08/2023	Analyst
+15-1252.00	Software Developers	2.C.1.a	Administration and Management	LV	Level	3.25	8	0.21	2.85	3.65	N	N	08/2023	Analyst
+15-1252.00	Software Developers	2.C.1.c	Economics and Accounting	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+15-1252.00	Software Developers	2.C.1.c	Economics and Accounting	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+15-1252.00	Software Developers	2.C.1.d	Sales and Marketing	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+15-1252.00	Software Developers	2.C.1.d	Sales and Marketing	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+15-1252.00	Software Developers	2.C.1.e	Customer and Personal Service	IM	Importance	2.9	8	0.21	2.5	3.3	N	n/a	08/2023	Analyst
+15-1252.00	Software Developers	2.C.1.e	Customer and Personal Service	LV	Level	3.85	8	0.21	3.45	4.25	N	N	08/2023	Analyst
+15-1252.00	Software Developers	2.C.3.a	Computers and Electronics	IM	Importance	4.7	8	0.21	4.3	5.1	N	n/a	08/2023	Analyst
+15-1252.00	Software Developers	2.C.3.a	Computers and Electronics	LV	Level	6.55	8	0.21	6.15	6.95	N	N	08/2023	Analyst
+15-1252.00	Software Developers	2.C.4.a	Mathematics	IM	Importance	3.6	8	0.21	3.2	4.0	N	n/a	08/2023	Analyst
+15-1252.00	Software Developers	2.C.4.a	Mathematics	LV	Level	4.9	8	0.21	4.5	5.3	N	N	08/2023	Analyst
+15-1252.00	Software Developers	2.C.5.a	Medicine and Dentistry	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+15-1252.00	Software Developers	2.C.5.a	Medicine and Dentistry	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+15-2051.00	Data Scientists	2.C.1.a	Administration and Management	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+15-2051.00	Data Scientists	2.C.1.a	Administration and Management	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+15-2051.00	Data Scientists	2.C.1.c	Economics and Accounting	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+15-2051.00	Data Scientists	2.C.1.c	Economics and Accounting	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+15-2051.00	Data Scientists	2.C.1.d	Sales and Marketing	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+15-2051.00	Data Scientists	2.C.1.d	Sales and Marketing	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+15-2051.00	Data Scientists	2.C.1.e	Customer and Personal Service	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+15-2051.00	Data Scientists	2.C.1.e	Customer and Personal Service	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+15-2051.00	Data Scientists	2.C.3.a	Computers and Electronics	IM	Importance	4.3	8	0.21	3.9	4.7	N	n/a	08/2023	Analyst
+15-2051.00	Data Scientists	2.C.3.a	Computers and Electronics	LV	Level	5.95	8	0.21	5.55	6.35	N	N	08/2023	Analyst
+15-2051.00	Data Scientists	2.C.4.a	Mathematics	IM	Importance	4.6	8	0.21	4.2	5.0	N	n/a	08/2023	Analyst
+15-2051.00	Data Scientists	2.C.4.a	Mathematics	LV	Level	6.4	8	0.21	6.0	6.8	N	N	08/2023	Analyst
+15-2051.00	Data Scientists	2.C.5.a	Medicine and Dentistry	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+15-2051.00	Data Scientists	2.C.5.a	Medicine and Dentistry	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.C.1.a	Administration and Management	IM	Importance	3.2	8	0.21	2.8	3.6	N	n/a	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.C.1.a	Administration and Management	LV	Level	4.3	8	0.21	3.9	4.7	N	N	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.C.1.c	Economics and Accounting	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.C.1.c	Economics and Accounting	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.C.1.d	Sales and Marketing	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.C.1.d	Sales and Marketing	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.C.1.e	Customer and Personal Service	IM	Importance	3.6	8	0.21	3.2	4.0	N	n/a	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.C.1.e	Customer and Personal Service	LV	Level	4.9	8	0.21	4.5	5.3	N	N	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.C.3.a	Computers and Electronics	IM	Importance	4.6	8	0.21	4.2	5.0	N	n/a	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.C.3.a	Computers and Electronics	LV	Level	6.4	8	0.21	6.0	6.8	N	N	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.C.4.a	Mathematics	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.C.4.a	Mathematics	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.C.5.a	Medicine and Dentistry	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.C.5.a	Medicine and Dentistry	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+13-1111.00	Management Analysts	2.C.1.a	Administration and Management	IM	Importance	4.4	8	0.21	4.0	4.8	N	n/a	08/2023	Analyst
+13-1111.00	Management Analysts	2.C.1.a	Administration and Management	LV	Level	6.1	8	0.21	5.7	6.5	N	N	08/2023	Analyst
+13-1111.00	Management Analysts	2.C.1.c	Economics and Accounting	IM	Importance	3.7	8	0.21	3.3	4.1	N	n/a	08/2023	Analyst
+13-1111.00	Management Analysts	2.C.1.c	Economics and Accounting	LV	Level	5.05	8	0.21	4.65	5.45	N	N	08/2023	Analyst
+13-1111.00	Management Analysts	2.C.1.d	Sales and Marketing	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+13-1111.00	Management Analysts	2.C.1.d	Sales and Marketing	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+13-1111.00	Management Analysts	2.C.1.e	Customer and Personal Service	IM	Importance	3.4	8	0.21	3.0	3.8	N	n/a	08/2023	Analyst
+13-1111.00	Management Analysts	2.C.1.e	Customer and Personal Service	LV	Level	4.6	8	0.21	4.2	5.0	N	N	08/2023	Analyst
+13-1111.00	Management Analysts	2.C.3.a	Computers and Electronics	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+13-1111.00	Management Analysts	2.C.3.a	Computers and Electronics	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+13-1111.00	Management Analysts	2.C.4.a	Mathematics	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+13-1111.00	Management Analysts	2.C.4.a	Mathematics	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+13-1111.00	Management Analysts	2.C.5.a	Medicine and Dentistry	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+13-1111.00	Management Analysts	2.C.5.a	Medicine and Dentistry	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+11-2021.00	Marketing Managers	2.C.1.a	Administration and Management	IM	Importance	4.2	8	0.21	3.8	4.6	N	n/a	08/2023	Analyst
+11-2021.00	Marketing Managers	2.C.1.a	Administration and Management	LV	Level	5.8	8	0.21	5.4	6.2	N	N	08/2023	Analyst
+11-2021.00	Marketing Managers	2.C.1.c	Economics and Accounting	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+11-2021.00	Marketing Managers	2.C.1.c	Economics and Accounting	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+11-2021.00	Marketing Managers	2.C.1.d	Sales and Marketing	IM	Importance	4.8	8	0.21	4.4	5.2	N	n/a	08/2023	Analyst
+11-2021.00	Marketing Managers	2.C.1.d	Sales and Marketing	LV	Level	6.7	8	0.21	6.3	7.1	N	N	08/2023	Analyst
+11-2021.00	Marketing Managers	2.C.1.e	Customer and Personal Service	IM	Importance	4.1	8	0.21	3.7	4.5	N	n/a	08/2023	Analyst
+11-2021.00	Marketing Managers	2.C.1.e	Customer and Personal Service	LV	Level	5.65	8	0.21	5.25	6.05	N	N	08/2023	Analyst
+11-2021.00	Marketing Managers	2.C.3.a	Computers and Electronics	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+11-2021.00	Marketing Managers	2.C.3.a	Computers and Electronics	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+11-2021.00	Marketing Managers	2.C.4.a	Mathematics	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+11-2021.00	Marketing Managers	2.C.4.a	Mathematics	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+11-2021.00	Marketing Managers	2.C.5.a	Medicine and Dentistry	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+11-2021.00	Marketing Managers	2.C.5.a	Medicine and Dentistry	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.C.1.a	Administration and Management	IM	Importance	3.3	8	0.21	2.9	3.7	N	n/a	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.C.1.a	Administration and Management	LV	Level	4.45	8	0.21	4.05	4.85	N	N	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.C.1.c	Economics and Accounting	IM	Importance	4.8	8	0.21	4.4	5.2	N	n/a	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.C.1.c	Economics and Accounting	LV	Level	6.7	8	0.21	6.3	7.1	N	N	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.C.1.d	Sales and Marketing	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.C.1.d	Sales and Marketing	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.C.1.e	Customer and Personal Service	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.C.1.e	Customer and Personal Service	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.C.3.a	Computers and Electronics	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.C.3.a	Computers and Electronics	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.C.4.a	Mathematics	IM	Importance	3.9	8	0.21	3.5	4.3	N	n/a	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.C.4.a	Mathematics	LV	Level	5.35	8	0.21	4.95	5.75	N	N	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.C.5.a	Medicine and Dentistry	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.C.5.a	Medicine and Dentistry	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.C.1.a	Administration and Management	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.C.1.a	Administration and Management	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.C.1.c	Economics and Accounting	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.C.1.c	Economics and Accounting	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.C.1.d	Sales and Marketing	IM	Importance	3.0	8	0.21	2.6	3.4	N	n/a	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.C.1.d	Sales and Marketing	LV	Level	4.0	8	0.21	3.6	4.4	N	N	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.C.1.e	Customer and Personal Service	IM	Importance	4.7	8	0.21	4.3	5.1	N	n/a	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.C.1.e	Customer and Personal Service	LV	Level	6.55	8	0.21	6.15	6.95	N	N	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.C.3.a	Computers and Electronics	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.C.3.a	Computers and Electronics	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.C.4.a	Mathematics	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.C.4.a	Mathematics	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.C.5.a	Medicine and Dentistry	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.C.5.a	Medicine and Dentistry	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+29-1141.00	Registered Nurses	2.C.1.a	Administration and Management	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+29-1141.00	Registered Nurses	2.C.1.a	Administration and Management	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+29-1141.00	Registered Nurses	2.C.1.c	Economics and Accounting	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+29-1141.00	Registered Nurses	2.C.1.c	Economics and Accounting	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+29-1141.00	Registered Nurses	2.C.1.d	Sales and Marketing	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+29-1141.00	Registered Nurses	2.C.1.d	Sales and Marketing	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+29-1141.00	Registered Nurses	2.C.1.e	Customer and Personal Service	IM	Importance	4.4	8	0.21	4.0	4.8	N	n/a	08/2023	Analyst
+29-1141.00	Registered Nurses	2.C.1.e	Customer and Personal Service	LV	Level	6.1	8	0.21	5.7	6.5	N	N	08/2023	Analyst
+29-1141.00	Registered Nurses	2.C.3.a	Computers and Electronics	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+29-1141.00	Registered Nurses	2.C.3.a	Computers and Electronics	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+29-1141.00	Registered Nurses	2.C.4.a	Mathematics	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+29-1141.00	Registered Nurses	2.C.4.a	Mathematics	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+29-1141.00	Registered Nurses	2.C.5.a	Medicine and Dentistry	IM	Importance	4.3	8	0.21	3.9	4.7	N	n/a	08/2023	Analyst
+29-1141.00	Registered Nurses	2.C.5.a	Medicine and Dentistry	LV	Level	5.95	8	0.21	5.55	6.35	N	N	08/2023	Analyst

@@ -1,0 +1,16 @@
+Commodity Code	Commodity Title	Class Code	Class Title	Family Code	Family Title	Segment Code	Segment Title
+42181701	Stethoscopes	421817	Medical diagnostic instruments	4323	Software	43	Information Technology Broadcasting and Telecommunications
+43191501	Mobile phones	431915	Personal communication devices	4323	Software	43	Information Technology Broadcasting and Telecommunications
+43211508	Personal computers	432115	Computers	4323	Software	43	Information Technology Broadcasting and Telecommunications
+43231601	Accounting software	432316	Finance accounting and enterprise resource planning software	4323	Software	43	Information Technology Broadcasting and Telecommunications
+43232106	Word processing software	432321	Business function specific software	4323	Software	43	Information Technology Broadcasting and Telecommunications
+43232110	Spreadsheet software	432321	Business function specific software	4323	Software	43	Information Technology Broadcasting and Telecommunications
+43232306	Data base user interface and query software	432323	Information retrieval or search software	4323	Software	43	Information Technology Broadcasting and Telecommunications
+43232311	Customer relationship management CRM software	432323	Information retrieval or search software	4323	Software	43	Information Technology Broadcasting and Telecommunications
+43232314	Business intelligence and data analysis software	432323	Information retrieval or search software	4323	Software	43	Information Technology Broadcasting and Telecommunications
+43232402	Configuration management software	432324	Development software	4323	Software	43	Information Technology Broadcasting and Telecommunications
+43232403	Development environment software	432324	Development software	4323	Software	43	Information Technology Broadcasting and Telecommunications
+43232405	Object or component oriented development software	432324	Development software	4323	Software	43	Information Technology Broadcasting and Telecommunications
+43232409	Web platform development software	432324	Development software	4323	Software	43	Information Technology Broadcasting and Telecommunications
+43232611	Medical software	432326	Industry specific software	4323	Software	43	Information Technology Broadcasting and Telecommunications
+43232612	Analytical or scientific software	432326	Industry specific software	4323	Software	43	Information Technology Broadcasting and Telecommunications

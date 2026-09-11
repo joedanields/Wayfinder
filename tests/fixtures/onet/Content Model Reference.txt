@@ -1,0 +1,34 @@
+Element ID	Element Name	Description
+2	Worker Requirements	Fixture description of worker requirements.
+2.A	Basic Skills	Fixture description of basic skills.
+2.A.1	Content	Fixture description of content.
+2.A.1.a	Reading Comprehension	Fixture description of reading comprehension.
+2.A.1.b	Active Listening	Fixture description of active listening.
+2.A.1.c	Writing	Fixture description of writing.
+2.A.1.d	Speaking	Fixture description of speaking.
+2.A.1.e	Mathematics	Fixture description of mathematics.
+2.A.2	Process	Fixture description of process.
+2.A.2.a	Critical Thinking	Fixture description of critical thinking.
+2.B	Cross-Functional Skills	Fixture description of cross-functional skills.
+2.B.1	Social Skills	Fixture description of social skills.
+2.B.1.a	Social Perceptiveness	Fixture description of social perceptiveness.
+2.B.1.c	Persuasion	Fixture description of persuasion.
+2.B.1.f	Service Orientation	Fixture description of service orientation.
+2.B.3	Technical Skills	Fixture description of technical skills.
+2.B.3.e	Programming	Fixture description of programming.
+2.B.4	Systems Skills	Fixture description of systems skills.
+2.B.4.g	Systems Analysis	Fixture description of systems analysis.
+2.B.5	Resource Management Skills	Fixture description of resource management skills.
+2.B.5.d	Management of Personnel Resources	Fixture description of management of personnel resources.
+2.C	Knowledge	Fixture description of knowledge.
+2.C.1	Business and Management	Fixture description of business and management.
+2.C.1.a	Administration and Management	Fixture description of administration and management.
+2.C.1.c	Economics and Accounting	Fixture description of economics and accounting.
+2.C.1.d	Sales and Marketing	Fixture description of sales and marketing.
+2.C.1.e	Customer and Personal Service	Fixture description of customer and personal service.
+2.C.3	Engineering and Technology	Fixture description of engineering and technology.
+2.C.3.a	Computers and Electronics	Fixture description of computers and electronics.
+2.C.4	Mathematics and Science	Fixture description of mathematics and science.
+2.C.4.a	Mathematics	Fixture description of mathematics.
+2.C.5	Health Services	Fixture description of health services.
+2.C.5.a	Medicine and Dentistry	Fixture description of medicine and dentistry.

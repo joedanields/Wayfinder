@@ -1,0 +1,4 @@
+O*NET-SOC Code	Title	Reported Job Title	Shown in My Next Move
+15-1252.00	Software Developers	Senior Software Engineer	Y
+15-1252.00	Software Developers	Developer	N
+43-4051.00	Customer Service Representatives	Customer Service Agent	Y

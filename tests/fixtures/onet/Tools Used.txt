@@ -1,0 +1,12 @@
+O*NET-SOC Code	Title	Example	Commodity Code	Commodity Title
+15-1252.00	Software Developers	Personal computers	43211508	Personal computers
+15-2051.00	Data Scientists	Personal computers	43211508	Personal computers
+15-1211.00	Computer Systems Analysts	Personal computers	43211508	Personal computers
+13-1111.00	Management Analysts	Personal computers	43211508	Personal computers
+11-2021.00	Marketing Managers	Personal computers	43211508	Personal computers
+13-2011.00	Accountants and Auditors	Personal computers	43211508	Personal computers
+43-4051.00	Customer Service Representatives	Personal computers	43211508	Personal computers
+29-1141.00	Registered Nurses	Personal computers	43211508	Personal computers
+29-1141.00	Registered Nurses	Stethoscopes	42181701	Stethoscopes
+43-4051.00	Customer Service Representatives	Mobile phones	43191501	Mobile phones
+11-2021.00	Marketing Managers	Mobile phones	43191501	Mobile phones

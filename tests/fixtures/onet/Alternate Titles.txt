@@ -1,0 +1,29 @@
+O*NET-SOC Code	Title	Alternate Title	Short Title	Source(s)
+15-1252.00	Software Developers	Software Engineer	n/a	08
+15-1252.00	Software Developers	Software Developer	n/a	08
+15-1252.00	Software Developers	Application Developer	n/a	08
+15-1252.00	Software Developers	Software Development Engineer	SDE	08
+15-2051.00	Data Scientists	Data Scientist	n/a	08
+15-2051.00	Data Scientists	Machine Learning Engineer	n/a	08
+15-2051.00	Data Scientists	Quantitative Analyst	n/a	08
+15-1211.00	Computer Systems Analysts	Systems Analyst	n/a	08
+15-1211.00	Computer Systems Analysts	Business Systems Analyst	n/a	08
+15-1211.00	Computer Systems Analysts	Analyst	n/a	08
+13-1111.00	Management Analysts	Management Consultant	n/a	08
+13-1111.00	Management Analysts	Strategy Consultant	n/a	08
+13-1111.00	Management Analysts	Strategy Associate	n/a	08
+13-1111.00	Management Analysts	Business Analyst	n/a	08
+13-1111.00	Management Analysts	Analyst	n/a	08
+11-2021.00	Marketing Managers	Marketing Manager	n/a	08
+11-2021.00	Marketing Managers	Brand Manager	n/a	08
+11-2021.00	Marketing Managers	Marketing Director	n/a	08
+13-2011.00	Accountants and Auditors	Accountant	n/a	08
+13-2011.00	Accountants and Auditors	Staff Accountant	n/a	08
+13-2011.00	Accountants and Auditors	Certified Public Accountant	CPA	08
+13-2011.00	Accountants and Auditors	Auditor	n/a	08
+43-4051.00	Customer Service Representatives	Customer Service Representative	CSR	08
+43-4051.00	Customer Service Representatives	Call Center Agent	n/a	08
+43-4051.00	Customer Service Representatives	Customer Care Specialist	n/a	08
+29-1141.00	Registered Nurses	Registered Nurse	RN	08
+29-1141.00	Registered Nurses	Staff Nurse	n/a	08
+29-1141.00	Registered Nurses	Charge Nurse	n/a	08

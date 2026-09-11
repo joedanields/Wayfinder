@@ -1,0 +1,193 @@
+O*NET-SOC Code	Title	Element ID	Element Name	Scale ID	Scale Name	Data Value	N	Standard Error	Lower CI Bound	Upper CI Bound	Recommend Suppress	Not Relevant	Date	Domain Source
+15-1252.00	Software Developers	2.A.1.a	Reading Comprehension	IM	Importance	3.9	8	0.21	3.5	4.3	N	n/a	08/2023	Analyst
+15-1252.00	Software Developers	2.A.1.a	Reading Comprehension	LV	Level	5.35	8	0.21	4.95	5.75	N	N	08/2023	Analyst
+15-1252.00	Software Developers	2.A.1.b	Active Listening	IM	Importance	3.4	8	0.21	3.0	3.8	N	n/a	08/2023	Analyst
+15-1252.00	Software Developers	2.A.1.b	Active Listening	LV	Level	4.6	8	0.21	4.2	5.0	N	N	08/2023	Analyst
+15-1252.00	Software Developers	2.A.1.c	Writing	IM	Importance	3.2	8	0.21	2.8	3.6	N	n/a	08/2023	Analyst
+15-1252.00	Software Developers	2.A.1.c	Writing	LV	Level	4.3	8	0.21	3.9	4.7	N	N	08/2023	Analyst
+15-1252.00	Software Developers	2.A.1.d	Speaking	IM	Importance	3.1	8	0.21	2.7	3.5	N	n/a	08/2023	Analyst
+15-1252.00	Software Developers	2.A.1.d	Speaking	LV	Level	4.15	8	0.21	3.75	4.55	N	N	08/2023	Analyst
+15-1252.00	Software Developers	2.A.1.e	Mathematics	IM	Importance	3.0	8	0.21	2.6	3.4	N	n/a	08/2023	Analyst
+15-1252.00	Software Developers	2.A.1.e	Mathematics	LV	Level	4.0	8	0.21	3.6	4.4	N	N	08/2023	Analyst
+15-1252.00	Software Developers	2.A.2.a	Critical Thinking	IM	Importance	4.0	8	0.21	3.6	4.4	N	n/a	08/2023	Analyst
+15-1252.00	Software Developers	2.A.2.a	Critical Thinking	LV	Level	5.5	8	0.21	5.1	5.9	N	N	08/2023	Analyst
+15-1252.00	Software Developers	2.B.1.a	Social Perceptiveness	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+15-1252.00	Software Developers	2.B.1.a	Social Perceptiveness	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+15-1252.00	Software Developers	2.B.1.c	Persuasion	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+15-1252.00	Software Developers	2.B.1.c	Persuasion	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+15-1252.00	Software Developers	2.B.1.f	Service Orientation	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+15-1252.00	Software Developers	2.B.1.f	Service Orientation	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+15-1252.00	Software Developers	2.B.3.e	Programming	IM	Importance	4.6	8	0.21	4.2	5.0	N	n/a	08/2023	Analyst
+15-1252.00	Software Developers	2.B.3.e	Programming	LV	Level	6.4	8	0.21	6.0	6.8	N	N	08/2023	Analyst
+15-1252.00	Software Developers	2.B.4.g	Systems Analysis	IM	Importance	3.8	8	0.21	3.4	4.2	N	n/a	08/2023	Analyst
+15-1252.00	Software Developers	2.B.4.g	Systems Analysis	LV	Level	5.2	8	0.21	4.8	5.6	N	N	08/2023	Analyst
+15-1252.00	Software Developers	2.B.5.d	Management of Personnel Resources	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+15-1252.00	Software Developers	2.B.5.d	Management of Personnel Resources	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+15-2051.00	Data Scientists	2.A.1.a	Reading Comprehension	IM	Importance	4.1	8	0.21	3.7	4.5	N	n/a	08/2023	Analyst
+15-2051.00	Data Scientists	2.A.1.a	Reading Comprehension	LV	Level	5.65	8	0.21	5.25	6.05	N	N	08/2023	Analyst
+15-2051.00	Data Scientists	2.A.1.b	Active Listening	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+15-2051.00	Data Scientists	2.A.1.b	Active Listening	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+15-2051.00	Data Scientists	2.A.1.c	Writing	IM	Importance	3.6	8	0.21	3.2	4.0	N	n/a	08/2023	Analyst
+15-2051.00	Data Scientists	2.A.1.c	Writing	LV	Level	4.9	8	0.21	4.5	5.3	N	N	08/2023	Analyst
+15-2051.00	Data Scientists	2.A.1.d	Speaking	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+15-2051.00	Data Scientists	2.A.1.d	Speaking	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+15-2051.00	Data Scientists	2.A.1.e	Mathematics	IM	Importance	4.4	8	0.21	4.0	4.8	N	n/a	08/2023	Analyst
+15-2051.00	Data Scientists	2.A.1.e	Mathematics	LV	Level	6.1	8	0.21	5.7	6.5	N	N	08/2023	Analyst
+15-2051.00	Data Scientists	2.A.2.a	Critical Thinking	IM	Importance	4.2	8	0.21	3.8	4.6	N	n/a	08/2023	Analyst
+15-2051.00	Data Scientists	2.A.2.a	Critical Thinking	LV	Level	5.8	8	0.21	5.4	6.2	N	N	08/2023	Analyst
+15-2051.00	Data Scientists	2.B.1.a	Social Perceptiveness	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+15-2051.00	Data Scientists	2.B.1.a	Social Perceptiveness	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+15-2051.00	Data Scientists	2.B.1.c	Persuasion	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+15-2051.00	Data Scientists	2.B.1.c	Persuasion	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+15-2051.00	Data Scientists	2.B.1.f	Service Orientation	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+15-2051.00	Data Scientists	2.B.1.f	Service Orientation	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+15-2051.00	Data Scientists	2.B.3.e	Programming	IM	Importance	4.2	8	0.21	3.8	4.6	N	n/a	08/2023	Analyst
+15-2051.00	Data Scientists	2.B.3.e	Programming	LV	Level	5.8	8	0.21	5.4	6.2	N	N	08/2023	Analyst
+15-2051.00	Data Scientists	2.B.4.g	Systems Analysis	IM	Importance	3.5	8	0.21	3.1	3.9	N	n/a	08/2023	Analyst
+15-2051.00	Data Scientists	2.B.4.g	Systems Analysis	LV	Level	4.75	8	0.21	4.35	5.15	N	N	08/2023	Analyst
+15-2051.00	Data Scientists	2.B.5.d	Management of Personnel Resources	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+15-2051.00	Data Scientists	2.B.5.d	Management of Personnel Resources	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.A.1.a	Reading Comprehension	IM	Importance	4.1	8	0.21	3.7	4.5	N	n/a	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.A.1.a	Reading Comprehension	LV	Level	5.65	8	0.21	5.25	6.05	N	N	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.A.1.b	Active Listening	IM	Importance	3.9	8	0.21	3.5	4.3	N	n/a	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.A.1.b	Active Listening	LV	Level	5.35	8	0.21	4.95	5.75	N	N	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.A.1.c	Writing	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.A.1.c	Writing	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.A.1.d	Speaking	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.A.1.d	Speaking	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.A.1.e	Mathematics	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.A.1.e	Mathematics	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.A.2.a	Critical Thinking	IM	Importance	4.1	8	0.21	3.7	4.5	N	n/a	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.A.2.a	Critical Thinking	LV	Level	5.65	8	0.21	5.25	6.05	N	N	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.B.1.a	Social Perceptiveness	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.B.1.a	Social Perceptiveness	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.B.1.c	Persuasion	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.B.1.c	Persuasion	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.B.1.f	Service Orientation	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.B.1.f	Service Orientation	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.B.3.e	Programming	IM	Importance	3.3	8	0.21	2.9	3.7	N	n/a	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.B.3.e	Programming	LV	Level	4.45	8	0.21	4.05	4.85	N	N	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.B.4.g	Systems Analysis	IM	Importance	4.4	8	0.21	4.0	4.8	N	n/a	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.B.4.g	Systems Analysis	LV	Level	6.1	8	0.21	5.7	6.5	N	N	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.B.5.d	Management of Personnel Resources	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+15-1211.00	Computer Systems Analysts	2.B.5.d	Management of Personnel Resources	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+13-1111.00	Management Analysts	2.A.1.a	Reading Comprehension	IM	Importance	4.1	8	0.21	3.7	4.5	N	n/a	08/2023	Analyst
+13-1111.00	Management Analysts	2.A.1.a	Reading Comprehension	LV	Level	5.65	8	0.21	5.25	6.05	N	N	08/2023	Analyst
+13-1111.00	Management Analysts	2.A.1.b	Active Listening	IM	Importance	4.0	8	0.21	3.6	4.4	N	n/a	08/2023	Analyst
+13-1111.00	Management Analysts	2.A.1.b	Active Listening	LV	Level	5.5	8	0.21	5.1	5.9	N	N	08/2023	Analyst
+13-1111.00	Management Analysts	2.A.1.c	Writing	IM	Importance	4.0	8	0.21	3.6	4.4	N	n/a	08/2023	Analyst
+13-1111.00	Management Analysts	2.A.1.c	Writing	LV	Level	5.5	8	0.21	5.1	5.9	N	N	08/2023	Analyst
+13-1111.00	Management Analysts	2.A.1.d	Speaking	IM	Importance	4.0	8	0.21	3.6	4.4	N	n/a	08/2023	Analyst
+13-1111.00	Management Analysts	2.A.1.d	Speaking	LV	Level	5.5	8	0.21	5.1	5.9	N	N	08/2023	Analyst
+13-1111.00	Management Analysts	2.A.1.e	Mathematics	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+13-1111.00	Management Analysts	2.A.1.e	Mathematics	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+13-1111.00	Management Analysts	2.A.2.a	Critical Thinking	IM	Importance	4.2	8	0.21	3.8	4.6	N	n/a	08/2023	Analyst
+13-1111.00	Management Analysts	2.A.2.a	Critical Thinking	LV	Level	5.8	8	0.21	5.4	6.2	N	N	08/2023	Analyst
+13-1111.00	Management Analysts	2.B.1.a	Social Perceptiveness	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+13-1111.00	Management Analysts	2.B.1.a	Social Perceptiveness	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+13-1111.00	Management Analysts	2.B.1.c	Persuasion	IM	Importance	3.5	8	0.21	3.1	3.9	N	n/a	08/2023	Analyst
+13-1111.00	Management Analysts	2.B.1.c	Persuasion	LV	Level	4.75	8	0.21	4.35	5.15	N	N	08/2023	Analyst
+13-1111.00	Management Analysts	2.B.1.f	Service Orientation	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+13-1111.00	Management Analysts	2.B.1.f	Service Orientation	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+13-1111.00	Management Analysts	2.B.3.e	Programming	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+13-1111.00	Management Analysts	2.B.3.e	Programming	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+13-1111.00	Management Analysts	2.B.4.g	Systems Analysis	IM	Importance	3.6	8	0.21	3.2	4.0	N	n/a	08/2023	Analyst
+13-1111.00	Management Analysts	2.B.4.g	Systems Analysis	LV	Level	4.9	8	0.21	4.5	5.3	N	N	08/2023	Analyst
+13-1111.00	Management Analysts	2.B.5.d	Management of Personnel Resources	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+13-1111.00	Management Analysts	2.B.5.d	Management of Personnel Resources	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+11-2021.00	Marketing Managers	2.A.1.a	Reading Comprehension	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+11-2021.00	Marketing Managers	2.A.1.a	Reading Comprehension	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+11-2021.00	Marketing Managers	2.A.1.b	Active Listening	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+11-2021.00	Marketing Managers	2.A.1.b	Active Listening	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+11-2021.00	Marketing Managers	2.A.1.c	Writing	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+11-2021.00	Marketing Managers	2.A.1.c	Writing	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+11-2021.00	Marketing Managers	2.A.1.d	Speaking	IM	Importance	4.1	8	0.21	3.7	4.5	N	n/a	08/2023	Analyst
+11-2021.00	Marketing Managers	2.A.1.d	Speaking	LV	Level	5.65	8	0.21	5.25	6.05	N	N	08/2023	Analyst
+11-2021.00	Marketing Managers	2.A.1.e	Mathematics	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+11-2021.00	Marketing Managers	2.A.1.e	Mathematics	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+11-2021.00	Marketing Managers	2.A.2.a	Critical Thinking	IM	Importance	3.9	8	0.21	3.5	4.3	N	n/a	08/2023	Analyst
+11-2021.00	Marketing Managers	2.A.2.a	Critical Thinking	LV	Level	5.35	8	0.21	4.95	5.75	N	N	08/2023	Analyst
+11-2021.00	Marketing Managers	2.B.1.a	Social Perceptiveness	IM	Importance	3.8	8	0.21	3.4	4.2	N	n/a	08/2023	Analyst
+11-2021.00	Marketing Managers	2.B.1.a	Social Perceptiveness	LV	Level	5.2	8	0.21	4.8	5.6	N	N	08/2023	Analyst
+11-2021.00	Marketing Managers	2.B.1.c	Persuasion	IM	Importance	4.0	8	0.21	3.6	4.4	N	n/a	08/2023	Analyst
+11-2021.00	Marketing Managers	2.B.1.c	Persuasion	LV	Level	5.5	8	0.21	5.1	5.9	N	N	08/2023	Analyst
+11-2021.00	Marketing Managers	2.B.1.f	Service Orientation	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+11-2021.00	Marketing Managers	2.B.1.f	Service Orientation	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+11-2021.00	Marketing Managers	2.B.3.e	Programming	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+11-2021.00	Marketing Managers	2.B.3.e	Programming	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+11-2021.00	Marketing Managers	2.B.4.g	Systems Analysis	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+11-2021.00	Marketing Managers	2.B.4.g	Systems Analysis	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+11-2021.00	Marketing Managers	2.B.5.d	Management of Personnel Resources	IM	Importance	3.9	8	0.21	3.5	4.3	N	n/a	08/2023	Analyst
+11-2021.00	Marketing Managers	2.B.5.d	Management of Personnel Resources	LV	Level	5.35	8	0.21	4.95	5.75	N	N	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.A.1.a	Reading Comprehension	IM	Importance	4.0	8	0.21	3.6	4.4	N	n/a	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.A.1.a	Reading Comprehension	LV	Level	5.5	8	0.21	5.1	5.9	N	N	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.A.1.b	Active Listening	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.A.1.b	Active Listening	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.A.1.c	Writing	IM	Importance	3.5	8	0.21	3.1	3.9	N	n/a	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.A.1.c	Writing	LV	Level	4.75	8	0.21	4.35	5.15	N	N	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.A.1.d	Speaking	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.A.1.d	Speaking	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.A.1.e	Mathematics	IM	Importance	3.9	8	0.21	3.5	4.3	N	n/a	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.A.1.e	Mathematics	LV	Level	5.35	8	0.21	4.95	5.75	N	N	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.A.2.a	Critical Thinking	IM	Importance	3.9	8	0.21	3.5	4.3	N	n/a	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.A.2.a	Critical Thinking	LV	Level	5.35	8	0.21	4.95	5.75	N	N	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.B.1.a	Social Perceptiveness	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.B.1.a	Social Perceptiveness	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.B.1.c	Persuasion	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.B.1.c	Persuasion	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.B.1.f	Service Orientation	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.B.1.f	Service Orientation	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.B.3.e	Programming	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.B.3.e	Programming	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.B.4.g	Systems Analysis	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.B.4.g	Systems Analysis	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.B.5.d	Management of Personnel Resources	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+13-2011.00	Accountants and Auditors	2.B.5.d	Management of Personnel Resources	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.A.1.a	Reading Comprehension	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.A.1.a	Reading Comprehension	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.A.1.b	Active Listening	IM	Importance	4.2	8	0.21	3.8	4.6	N	n/a	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.A.1.b	Active Listening	LV	Level	5.8	8	0.21	5.4	6.2	N	N	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.A.1.c	Writing	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.A.1.c	Writing	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.A.1.d	Speaking	IM	Importance	4.0	8	0.21	3.6	4.4	N	n/a	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.A.1.d	Speaking	LV	Level	5.5	8	0.21	5.1	5.9	N	N	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.A.1.e	Mathematics	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.A.1.e	Mathematics	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.A.2.a	Critical Thinking	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.A.2.a	Critical Thinking	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.B.1.a	Social Perceptiveness	IM	Importance	3.6	8	0.21	3.2	4.0	N	n/a	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.B.1.a	Social Perceptiveness	LV	Level	4.9	8	0.21	4.5	5.3	N	N	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.B.1.c	Persuasion	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.B.1.c	Persuasion	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.B.1.f	Service Orientation	IM	Importance	4.2	8	0.21	3.8	4.6	N	n/a	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.B.1.f	Service Orientation	LV	Level	5.8	8	0.21	5.4	6.2	N	N	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.B.3.e	Programming	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.B.3.e	Programming	LV	Level	2.5	8	0.21	2.1	2.9	Y	N	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.B.4.g	Systems Analysis	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.B.4.g	Systems Analysis	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.B.5.d	Management of Personnel Resources	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+43-4051.00	Customer Service Representatives	2.B.5.d	Management of Personnel Resources	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+29-1141.00	Registered Nurses	2.A.1.a	Reading Comprehension	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+29-1141.00	Registered Nurses	2.A.1.a	Reading Comprehension	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+29-1141.00	Registered Nurses	2.A.1.b	Active Listening	IM	Importance	4.2	8	0.21	3.8	4.6	N	n/a	08/2023	Analyst
+29-1141.00	Registered Nurses	2.A.1.b	Active Listening	LV	Level	5.8	8	0.21	5.4	6.2	N	N	08/2023	Analyst
+29-1141.00	Registered Nurses	2.A.1.c	Writing	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+29-1141.00	Registered Nurses	2.A.1.c	Writing	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+29-1141.00	Registered Nurses	2.A.1.d	Speaking	IM	Importance	4.0	8	0.21	3.6	4.4	N	n/a	08/2023	Analyst
+29-1141.00	Registered Nurses	2.A.1.d	Speaking	LV	Level	5.5	8	0.21	5.1	5.9	N	N	08/2023	Analyst
+29-1141.00	Registered Nurses	2.A.1.e	Mathematics	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+29-1141.00	Registered Nurses	2.A.1.e	Mathematics	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+29-1141.00	Registered Nurses	2.A.2.a	Critical Thinking	IM	Importance	4.2	8	0.21	3.8	4.6	N	n/a	08/2023	Analyst
+29-1141.00	Registered Nurses	2.A.2.a	Critical Thinking	LV	Level	5.8	8	0.21	5.4	6.2	N	N	08/2023	Analyst
+29-1141.00	Registered Nurses	2.B.1.a	Social Perceptiveness	IM	Importance	4.0	8	0.21	3.6	4.4	N	n/a	08/2023	Analyst
+29-1141.00	Registered Nurses	2.B.1.a	Social Perceptiveness	LV	Level	5.5	8	0.21	5.1	5.9	N	N	08/2023	Analyst
+29-1141.00	Registered Nurses	2.B.1.c	Persuasion	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+29-1141.00	Registered Nurses	2.B.1.c	Persuasion	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+29-1141.00	Registered Nurses	2.B.1.f	Service Orientation	IM	Importance	4.1	8	0.21	3.7	4.5	N	n/a	08/2023	Analyst
+29-1141.00	Registered Nurses	2.B.1.f	Service Orientation	LV	Level	5.65	8	0.21	5.25	6.05	N	N	08/2023	Analyst
+29-1141.00	Registered Nurses	2.B.3.e	Programming	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+29-1141.00	Registered Nurses	2.B.3.e	Programming	LV	Level	0.0	8	0.21	-0.4	0.4	N	Y	08/2023	Analyst
+29-1141.00	Registered Nurses	2.B.4.g	Systems Analysis	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+29-1141.00	Registered Nurses	2.B.4.g	Systems Analysis	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst
+29-1141.00	Registered Nurses	2.B.5.d	Management of Personnel Resources	IM	Importance	2.0	8	0.21	1.6	2.4	N	n/a	08/2023	Analyst
+29-1141.00	Registered Nurses	2.B.5.d	Management of Personnel Resources	LV	Level	2.5	8	0.21	2.1	2.9	N	N	08/2023	Analyst

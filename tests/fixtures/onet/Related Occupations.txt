@@ -1,0 +1,4 @@
+O*NET-SOC Code	Title	Related O*NET-SOC Code	Related Title	Relatedness Tier	Index
+15-1252.00	Software Developers	15-1211.00	Computer Systems Analysts	Primary-Short	1
+15-2051.00	Data Scientists	15-1252.00	Software Developers	Primary-Short	1
+13-1111.00	Management Analysts	11-2021.00	Marketing Managers	Primary-Long	2

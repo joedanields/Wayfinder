@@ -1,0 +1,10 @@
+O*NET-SOC Code	Title	Description
+11-2021.00	Marketing Managers	Plan, direct, or coordinate marketing policies.
+11-9199.00	Managers, All Other	All managers not listed separately.
+13-1111.00	Management Analysts	Conduct organizational studies and evaluations.
+13-2011.00	Accountants and Auditors	Examine and interpret accounting records.
+15-1211.00	Computer Systems Analysts	Analyze data processing problems.
+15-1252.00	Software Developers	Research, design, and develop software.
+15-2051.00	Data Scientists	Transform raw data into meaningful information.
+29-1141.00	Registered Nurses	Assess patient health problems and needs.
+43-4051.00	Customer Service Representatives	Interact with customers.
