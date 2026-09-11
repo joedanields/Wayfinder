@@ -111,6 +111,15 @@ banner. The end-to-end tests assert only structure, never values. One structural
 is asserted: the skill-cosine baseline covers nobody at 0 skills. It also reproduces
 the skill-snapshot leak (D-017) on purpose.
 
+### 2026-09-11 — Every Makefile target goes through `uv run`
+
+`uv run` resolves `.venv` the same way on Windows (`.venv/Scripts`) and POSIX
+(`.venv/bin`), so the Makefile needs no platform branches and no activation step.
+`CONFIG` and `EVAL_CONFIG` can be overridden per call (`make ingest
+CONFIG=configs/smoke.yaml`). GNU make was not installed on the machine this was
+written on, so each recipe was verified by running its exact command directly; the
+recipe lines themselves were checked for tab indentation.
+
 ### 2026-09-11 — The title prior is computed on the fly; `build-prior` freezes it
 
 Building the prior from the cached IR takes a few seconds, so `wayfinder prior` just
