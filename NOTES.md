@@ -90,3 +90,11 @@ counted. Embedding-based skill matching may come later, with its own threshold.
 A string that names several nodes in the winning tier ("Mathematics" is both a skill
 and a knowledge element) splits its weight evenly. The curated alias file is the
 intended way to resolve such cases.
+
+### 2026-09-11 — The title prior is computed on the fly; `build-prior` freezes it
+
+Building the prior from the cached IR takes a few seconds, so `wayfinder prior` just
+rebuilds it from config. `wayfinder build-prior` writes the artefact to
+`artifacts/priors/<config digest>/`: profiles, idf, ontology, the full config, and the
+hashes of the O*NET files it came from. So a quoted distribution can always be traced
+back to the exact config and data that produced it.

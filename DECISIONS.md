@@ -26,6 +26,11 @@ off, with date), `SUPERSEDED`.
 | D-004 | Tools O*NET lists under more than one commodity | `ontology.commodity_conflict` | `mode` | OPEN |
 | D-005 | Splitting P(occupation \| title) for ambiguous titles | `titles.ambiguous` | `uniform` | OPEN |
 | D-006 | Fuzzy title-matching thresholds | `titles.fuzzy_*` | top_n 3, cutoff 0.8, coverage 0.5 | OPEN |
+| D-007 | How an O*NET rating becomes a skill weight | `priors.rating_weight`, `priors.drop_suppressed` | `importance`, drop suppressed | OPEN |
+| D-008 | Balancing rated elements against listed tools | `priors.domain_weights`, `priors.domain_balance` | all 1.0, `none` | OPEN (**most likely to fail the phase-1 sanity check**) |
+| D-009 | Combining several nodes that land on one skill | `priors.aggregation` | `max` | OPEN |
+| D-010 | Frequency vs distinctiveness in the title prior | `priors.weighting` | `tfidf` | OPEN (default set by author's instruction; rationale needs sign-off) |
+| D-011 | Source of P(skill \| title) | `priors.source` | `onet` | OPEN (blocked on postings data) |
 
 ---
 
@@ -70,6 +75,14 @@ specific. `coarse` would make thin profiles look good by making everyone look al
    dimensions it has.
 4. If granularity ends up chosen by eval score, it becomes a tuned hyperparameter and
    has to be selected on a validation split, never on the test split.
+5. **Examples named the same as their commodity.** This was observed on the fixture:
+   the tool "Stethoscopes" sits under the commodity "Stethoscopes", and "Personal
+   computers" likewise. Tools Used examples in real O*NET are often generic in exactly
+   this way. Under `two_level`, the same evidence is credited twice under the same
+   name. That doubles its weight in any similarity, and it shows up as duplicate lines
+   in `wayfinder prior` output. A proposed fix, *not implemented* because it changes
+   the vocabulary: collapse an example into its commodity when their normalised names
+   match. How often this happens in the real release is **TBD**.
 
 ---
 
@@ -210,6 +223,161 @@ metric, so they must be tuned on a validation split. BM25 over 2–4 token strin
 noisy: one shared rare word ("Brand") can dominate. On the fixture, "Member of
 Technical Staff" resolves to nothing; on the real alias table it might not. Check once
 the data is present.
+
+---
+
+## D-007 — How an O*NET rating becomes a skill weight
+
+- **Status:** OPEN
+- **Config keys:** `priors.rating_weight` (`importance`), `priors.binary_threshold`
+  (3.0, only used by `binary`), `priors.drop_suppressed` (true)
+- **Code:** `priors/profiles.py::element_weights`
+
+| Option | What it buys | What it costs |
+|---|---|---|
+| `importance`: (IM − 1) / 4 | Uses the scale O*NET collects for "how important is this to the job". Continuous, so ranks survive. | Ignores level: a skill needed at basic level scores the same as one needed at expert level. |
+| `importance_x_level`: the above × LV / 7 | Separates "uses some maths" from "does maths for a living", which gap analysis will need. | Multiplies two noisy estimates. Level anchors differ per element, so LV / 7 is not comparable across elements. |
+| `binary`: IM ≥ threshold | Matches how people read O*NET ("important or not") and makes TF-IDF textbook TF-IDF. | Discards ranking information and adds a magic number that moves results. |
+
+Two sub-rules. A rating O*NET flags "Recommend Suppress" (low-precision estimate) is
+dropped, but only if the flagged scale is one the weight uses. A level marked "Not
+Relevant" forces the weight to 0. That second rule is not a choice: it is what O*NET
+says.
+
+**Why this default.** Importance is the one scale that answers the prior's question:
+does this job involve the skill? Level matters more for gap analysis (phase 3), where
+it can be added without touching the prior.
+
+**What breaks it.** Every occupation has a rating for every element, so importance
+gives every element a non-zero weight almost everywhere. The prior is never sparse on
+elements, and all the discrimination between them comes from IDF. Under `frequency`
+weighting, generic elements (Active Listening, Speaking) sit near the top of every
+title.
+
+---
+
+## D-008 — Balancing rated elements against listed tools
+
+- **Status:** OPEN. **This is the most likely thing to fail the phase-1 "would a
+  human nod?" check.**
+- **Config keys:** `priors.domain_weights` (`{}`, so every domain is 1.0),
+  `priors.domain_balance` (`none`)
+
+**The question.** Rated elements get a continuous weight on every element. Listed
+technologies and tools get presence 1.0, and technical occupations list many of them.
+What common scale should they share?
+
+| Option | What it buys | What it costs |
+|---|---|---|
+| `none`, all weights 1.0 (default) | Imposes no structure. | A listed tool counts as much as a maximally important skill, so tool-rich occupations are dominated by tools. |
+| `domain_weights`, e.g. `{technology: 0.5}` | One knob per domain; easy to explain. | Magic numbers, and the effect still scales with list length. |
+| `equal_mass`: each domain sums to 1 within an occupation | List length stops mattering, and each domain contributes the same total. | A single listed tool gets as much mass as all of an occupation's rated skills together. |
+
+**Observed on the fixture.** Synthetic values, so this shows the mechanism, not a
+result. Reproduce with `wayfinder prior "<title>"` against `tests/fixtures/onet`.
+
+- `tfidf` + `none`: the top 8 for "Software Engineer" is entirely tools and tool
+  commodities, all tied at share 0.051. Programming is not in it.
+- `frequency` + `none`: every listed tool ties at tf 1.0, so the top of every title is
+  its tool list. "Registered Nurse" opens with Stethoscopes, Personal computers, word
+  processing software, spreadsheet software, and so on.
+- `tfidf` + `equal_mass`: Computers and Electronics, Mathematics and Programming enter
+  the Software Engineer top 5. But "Personal computers" takes the top two slots
+  (0.097 each: once as the example, once as its same-named commodity). That fixture
+  occupation lists only one physical tool, so the tools domain's whole unit of mass
+  lands on it.
+
+**Why this default.** `none` is the only option that adds no number nobody can
+justify yet. The first real-data sanity check should decide this, not a guess made
+while you were away. Real O*NET lists far more technology per technical occupation
+than the fixture does, so expect the tool dominance to be *stronger* on real data.
+
+**What breaks it.** See the observations above. A likely fix, if you want one: weight
+tools per occupation by 1 / (number listed), or cap the technology and tools domains'
+share. Either is a new decision.
+
+---
+
+## D-009 — Combining several nodes that land on one skill
+
+- **Status:** OPEN
+- **Config key:** `priors.aggregation`
+- **Default:** `max`
+
+**The question.** Four OO languages all credit the OO-development commodity (under
+`two_level` or `coarse`). What is that commodity's tf: max or sum?
+
+| Option | What it buys | What it costs |
+|---|---|---|
+| `max` | tf stays in [0, 1], comparable with rated elements. | Knowing four OO languages equals knowing one, at the parent level. |
+| `sum` | Encodes breadth: an occupation listing 20 tools under one commodity leans on it hard. | Unbounded. Commodities with long lists swamp everything, and list length reflects O*NET's cataloguing effort as much as the job. |
+
+**Why this default.** It keeps scales comparable, which D-008 already strains.
+
+**What breaks it.** Breadth is real signal: a data engineer uses many databases, and
+`max` erases that. The same question comes back in the profile module for
+person-level evidence (several explicit skills under one parent), where it matters
+more. It should be decided once, for both places.
+
+---
+
+## D-010 — Frequency vs distinctiveness in the title prior
+
+- **Status:** OPEN. You asked for `tfidf` as the default. The rationale below is
+  Claude's and needs sign-off.
+- **Config key:** `priors.weighting`
+- **Default:** `tfidf`
+- **Formula:** idf(s) = ln((1 + N) / (1 + df(s))) + 1, where df is *soft*:
+  Σ_occ min(tf, 1). Hard presence would give every rated element df = N, and so the
+  same idf. The `+ 1` keeps ubiquitous skills in the distribution at a lower weight
+  instead of deleting them.
+
+| Option | What it buys | What it costs |
+|---|---|---|
+| `frequency` | Literally P(skill \| title): what the person probably has. | Every title's top is the same generic skills and ubiquitous tools. True, but it can't tell roles apart. |
+| `tfidf` | The top skills are the ones that make the occupation itself, which is what matching and retrieval need. | No longer a probability of having the skill. Generic skills the person almost surely has are pushed down. |
+
+**Why this default.** For retrieval, a prior that says every role needs "Reading
+Comprehension" and "Microsoft Excel" carries no information.
+
+**What breaks it.**
+
+1. **The prior has two consumers with opposite needs.** Retrieval wants
+   distinctiveness. Profile enrichment and gap analysis want probability. Feed a
+   TF-IDF prior into the profile as "title-inferred evidence", and the person's
+   vector understates generic skills. Gap analysis will then report "Active
+   Listening" as a gap for someone who obviously has it. Claude's recommendation:
+   keep the enrichment evidence as frequency (tf), and apply idf only at matching
+   time. That is a design change for you to make.
+2. **With binary tool presence, idf rewards whatever O*NET lists for few
+   occupations,** and O*NET's lists are not frequency-weighted. "Rare in O*NET" does
+   not mean "distinctive in practice". Postings would fix this (D-011).
+3. **Ties.** Tools share tf 1.0, so scores tie in blocks, and ties are broken by skill
+   id (alphabetical). Top-k truncation then cuts through a tie arbitrarily. The fixture
+   shows blocks of eight identical shares.
+
+---
+
+## D-011 — Source of P(skill | title)
+
+- **Status:** OPEN, blocked on data. No postings dataset has been chosen.
+- **Config key:** `priors.source`
+- **Default:** `onet` (the only option implemented)
+
+CLAUDE.md intends P(skill | title) to be estimated from job postings. There are no
+postings yet, so the prior is O*NET-only: title → occupations (alias table) →
+occupation profiles.
+
+| Option | What it buys | What it costs |
+|---|---|---|
+| `onet` (implemented) | Available now, curated, covers every occupation uniformly. | Occupation-level, not title-level: two titles that resolve to the same occupation get *identical* distributions. Tool lists aren't frequency-weighted. Lags the market. |
+| postings (TBD) | Real title-level frequencies; picks up new tools. | Needs a dataset *and* skill extraction from free text, which is a pipeline with its own error. Postings describe demands, not incumbents. |
+| blend (TBD) | O*NET as prior, postings as likelihood, e.g. Dirichlet smoothing toward the O*NET profile. | Needs a pseudo-count, which is another number to justify. |
+
+**What breaks the current state.** Phase 1's done criterion ("a human who knows the
+job nods") cannot be judged until O*NET is downloaded: **TBD**. With O*NET alone,
+"Data Engineer" and "Data Scientist" get the same distribution if they resolve to the
+same occupation. That will be one of the first things an interviewer probes.
 
 ---
 

@@ -8,7 +8,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from wayfinder.config import WayfinderConfig, load_config
+from wayfinder.config import WayfinderConfig, config_digest, load_config
 from wayfinder.ingest.schema import SchemaError
 
 
@@ -57,6 +57,31 @@ def _cmd_resolve_skill(args: argparse.Namespace, cfg: WayfinderConfig) -> int:
     return 0
 
 
+def _cmd_prior(args: argparse.Namespace, cfg: WayfinderConfig) -> int:
+    from wayfinder.priors.title_prior import TitlePrior
+
+    dist = TitlePrior.build(_load_ir(cfg), cfg).skill_distribution(args.title, top_k=args.top)
+    res = dist.resolution
+    print(f"{args.title!r} -> {res.method} [{dist.weighting}, {cfg.ontology.granularity}]")
+    for m in res.matches:
+        print(f"  occupation {m.weight:5.3f}  {m.onet_soc_code}  {m.title}")
+    if not dist.skills:
+        print("  no skill distribution: the title did not resolve to any occupation")
+        return 0
+    for rank, s in enumerate(dist.skills, start=1):
+        print(f"  {rank:>3}. {s.share:6.3f}  {s.skill_id:<40} {s.name}")
+    return 0
+
+
+def _cmd_build_prior(args: argparse.Namespace, cfg: WayfinderConfig) -> int:
+    from wayfinder.priors.title_prior import TitlePrior
+
+    out = Path(cfg.paths.artifacts) / "priors" / config_digest(cfg)
+    TitlePrior.build(_load_ir(cfg), cfg).save(out)
+    print(f"title prior artefact written to {out}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="wayfinder", description=__doc__)
     parser.add_argument("-v", "--verbose", action="store_true", help="debug logging")
@@ -78,6 +103,14 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("resolve-skill", help="map a raw skill string to canonical skills")
     p.add_argument("skill")
     p.set_defaults(func=_cmd_resolve_skill)
+
+    p = sub.add_parser("prior", help="ranked skill distribution for a job title")
+    p.add_argument("title")
+    p.add_argument("--top", type=int, default=20, help="how many skills to show")
+    p.set_defaults(func=_cmd_prior)
+
+    p = sub.add_parser("build-prior", help="write the title prior artefact to artifacts/")
+    p.set_defaults(func=_cmd_build_prior)
     return parser
 
 

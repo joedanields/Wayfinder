@@ -27,3 +27,13 @@ titles:
   fuzzy_min_coverage: 0.5             # D-006
   bm25_k1: 1.2
   bm25_b: 0.75
+
+priors:
+  weighting: tfidf                    # D-010  frequency | tfidf
+  rating_weight: importance           # D-007  importance | importance_x_level | binary
+  binary_threshold: 3.0               # D-007  used only when rating_weight is binary
+  drop_suppressed: true               # D-007
+  domain_weights: {}                  # D-008  e.g. {technology: 0.5}; unlisted = 1.0
+  domain_balance: none                # D-008  none | equal_mass
+  aggregation: max                    # D-009  max | sum
+  source: onet                        # D-011  postings: TBD, no dataset yet

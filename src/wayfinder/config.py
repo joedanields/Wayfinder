@@ -10,7 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
@@ -59,10 +59,28 @@ class TitleConfig(_Strict):
     bm25_b: float = Field(0.75, ge=0.0, le=1.0)
 
 
+class PriorConfig(_Strict):
+    # D-010: rank by how much matched occupations use a skill, or by how much it
+    # distinguishes them.
+    weighting: Literal["frequency", "tfidf"] = "tfidf"
+    # D-007: how an O*NET rating becomes a weight in [0, 1].
+    rating_weight: Literal["importance", "importance_x_level", "binary"] = "importance"
+    binary_threshold: float = Field(3.0, ge=1.0, le=5.0)
+    drop_suppressed: bool = True
+    # D-008: balance between rated elements and listed technologies/tools.
+    domain_weights: dict[SkillDomain, Annotated[float, Field(ge=0.0)]] = Field(default_factory=dict)
+    domain_balance: Literal["none", "equal_mass"] = "none"
+    # D-009: combining several catalogue nodes that project onto one skill.
+    aggregation: Literal["max", "sum"] = "max"
+    # D-011: where P(skill | title) is estimated from. Postings are TBD (no data).
+    source: Literal["onet"] = "onet"
+
+
 class WayfinderConfig(_Strict):
     paths: PathsConfig = PathsConfig()
     ontology: OntologyConfig = OntologyConfig()
     titles: TitleConfig = TitleConfig()
+    priors: PriorConfig = PriorConfig()
 
 
 def load_config(path: Path | None = None) -> WayfinderConfig:
