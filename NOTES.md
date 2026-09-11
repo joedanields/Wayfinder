@@ -40,3 +40,53 @@ would have to be lifted eventually, and the boundary normalisation costs one fun
 
 CLAUDE.md asks for it and also says to never commit anything under `data/`. The
 "never" rule was followed literally. Open question for the author in DECISIONS.md.
+
+### 2026-09-11 — `src/wayfinder/text/` is added to the CLAUDE.md layout
+
+String normalisation and BM25 are used by the ontology (title resolution), the priors,
+and the eval baselines (BM25 over titles). Putting them in `ontology/` would make eval
+import ontology internals just to get a tokenizer. `text/` holds only the
+string-level primitives. Skill-specific normalisation (canonical ids, alias tiers)
+stays in `ontology/`.
+
+### 2026-09-11 — BM25 is hand-written, not `rank_bm25`
+
+It is about thirty lines and is Lucene's formula with non-negative idf. The title
+resolver and the eval baseline must share one implementation. It is also a formula
+worth being able to derive on a whiteboard, and a dependency would hide it.
+
+### 2026-09-11 — Canonical skill ids
+
+`el:<O*NET element id>`, `cm:<UNSPSC commodity code>`, and
+`tx:<normalised example, spaces as hyphens>`. They are readable in logs, stable
+across rebuilds, and derived from source identifiers rather than assigned sequentially,
+so an id means the same thing in every artefact. The cost: renaming an example in a
+new O*NET release changes its id.
+
+### 2026-09-11 — Normalisation rules
+
+`text/normalize.py` applies NFKC, casefolding, `&` → "and", and then turns every
+character except word characters, `+`, `#`, and `.` before a word character into a
+space. So `C++`, `C#`, `.NET` and `Node.js` survive, `Sr.` becomes `sr`, and `UI/UX`
+becomes `ui ux`. Tests pin the cases that would silently merge distinct skills
+(`C` / `C++` / `C#`, `R`).
+
+Title normalisation adds a deliberately short abbreviation map (`sr`, `mgr`, `vp`,
+`hr`, ...). It leaves out anything with two readings (`eng`, `dev`, `tech`, `admin`,
+`it`). Seniority stripping ignores `senior`, `lead`, `principal`, `ii` and the like,
+but not `staff`, `associate`, `chief` or `head`, because O*NET uses those inside
+occupation names. Plural folding (`developers` → `developer`) is used only in the
+fuzzy stage. Exact matching never stems.
+
+### 2026-09-11 — Skill aliases: exact only, three tiers, no fuzzy matching
+
+A raw skill string resolves only if its normalised form equals an alias. The tiers
+are curated > canonical O*NET names > derived (acronym form, long form without the
+acronym, vendor prefix stripped). A derived alias never overrides another node's real
+name: "Oracle Java" does not steal "Java". There is no fuzzy skill matching, because a
+wrong skill match is invisible inside a vector while an unresolved string can be
+counted. Embedding-based skill matching may come later, with its own threshold.
+
+A string that names several nodes in the winning tier ("Mathematics" is both a skill
+and a knowledge element) splits its weight evenly. The curated alias file is the
+intended way to resolve such cases.

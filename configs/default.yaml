@@ -1,0 +1,29 @@
+# Wayfinder default configuration.
+#
+# Keys tagged D-### are decisions the author owns. Their values are provisional
+# defaults; see DECISIONS.md for the options and trade-offs before changing one, and
+# record the change there. tests/test_config.py checks that this file matches the
+# code defaults, so the two cannot drift.
+
+paths:
+  onet_raw: data/raw/onet
+  onet_interim: data/interim/onet
+  artifacts: artifacts
+
+ontology:
+  granularity: two_level              # D-001  coarse | fine | two_level
+  domains: [skills, knowledge, technology, tools]   # D-002
+  parent_propagation: 1.0             # D-003  two_level only, in [0, 1]
+  commodity_conflict: mode            # D-004  mode | split
+  alias_file: null                    # optional CSV: alias,target
+
+titles:
+  sources: [canonical, alternate, short, reported]
+  strip_seniority: true
+  ambiguous: uniform                  # D-005  uniform | alias_count
+  fuzzy: true
+  fuzzy_top_n: 3                      # D-006
+  fuzzy_relative_cutoff: 0.8          # D-006
+  fuzzy_min_coverage: 0.5             # D-006
+  bm25_k1: 1.2
+  bm25_b: 0.75

@@ -8,32 +8,76 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from wayfinder.config import WayfinderConfig, load_config
 from wayfinder.ingest.schema import SchemaError
 
 
-def _cmd_ingest(args: argparse.Namespace) -> int:
+def _load_ir(cfg: WayfinderConfig):
     from wayfinder.ingest import onet
 
-    ir = onet.load_ir(args.raw, args.out, force=args.force)
-    print(f"O*NET IR at {args.out} (release: {ir.manifest.get('onet_release') or 'unknown'})")
+    return onet.load_ir(cfg.paths.onet_raw, cfg.paths.onet_interim)
+
+
+def _cmd_ingest(args: argparse.Namespace, cfg: WayfinderConfig) -> int:
+    from wayfinder.ingest import onet
+
+    raw = args.raw or cfg.paths.onet_raw
+    out = args.out or cfg.paths.onet_interim
+    ir = onet.load_ir(raw, out, force=args.force)
+    print(f"O*NET IR at {out} (release: {ir.manifest.get('onet_release') or 'unknown'})")
     for name, n in ir.manifest.get("row_counts", {}).items():
         print(f"  {name:<22} {n:>8,} rows")
     warnings = ir.manifest.get("warnings", [])
     if warnings:
-        print(f"  {len(warnings)} warning(s); see {args.out / 'manifest.json'}")
+        print(f"  {len(warnings)} warning(s); see {Path(out) / 'manifest.json'}")
+    return 0
+
+
+def _cmd_resolve_title(args: argparse.Namespace, cfg: WayfinderConfig) -> int:
+    from wayfinder.ontology.titles import TitleResolver
+
+    res = TitleResolver.from_ir(_load_ir(cfg), cfg.titles).resolve(args.title)
+    detail = f" via {res.matched_alias!r}" if res.matched_alias else ""
+    if res.coverage is not None:
+        detail += f" (coverage {res.coverage:.2f})"
+    print(f"{args.title!r} -> {res.method}{detail}")
+    for m in res.matches:
+        print(f"  {m.weight:6.3f}  {m.onet_soc_code}  {m.title}")
+    return 0
+
+
+def _cmd_resolve_skill(args: argparse.Namespace, cfg: WayfinderConfig) -> int:
+    from wayfinder.ontology.skills import SkillOntology
+
+    ontology = SkillOntology.build(_load_ir(cfg), cfg.ontology)
+    resolved = ontology.resolve(args.skill)
+    print(f"{args.skill!r} -> {len(resolved)} skill(s) [{cfg.ontology.granularity}]")
+    for skill_id, weight in resolved:
+        print(f"  {weight:6.3f}  {skill_id:<40} {ontology.name(skill_id)}")
     return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="wayfinder", description=__doc__)
     parser.add_argument("-v", "--verbose", action="store_true", help="debug logging")
+    parser.add_argument(
+        "--config", type=Path, default=None, help="YAML config (default: configs/default.yaml)"
+    )
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("ingest", help="validate O*NET text files and cache the IR to parquet")
-    p.add_argument("--raw", type=Path, default=Path("data/raw/onet"))
-    p.add_argument("--out", type=Path, default=Path("data/interim/onet"))
+    p.add_argument("--raw", type=Path, default=None, help="default: paths.onet_raw")
+    p.add_argument("--out", type=Path, default=None, help="default: paths.onet_interim")
     p.add_argument("--force", action="store_true", help="rebuild even if the cache is fresh")
     p.set_defaults(func=_cmd_ingest)
+
+    p = sub.add_parser("resolve-title", help="map a job title to O*NET occupations")
+    p.add_argument("title")
+    p.set_defaults(func=_cmd_resolve_title)
+
+    p = sub.add_parser("resolve-skill", help="map a raw skill string to canonical skills")
+    p.add_argument("skill")
+    p.set_defaults(func=_cmd_resolve_skill)
     return parser
 
 
@@ -44,7 +88,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         format="%(levelname)s %(name)s: %(message)s",
     )
     try:
-        return args.func(args)
+        return args.func(args, load_config(args.config))
     except (FileNotFoundError, SchemaError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

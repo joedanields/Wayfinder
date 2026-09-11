@@ -34,6 +34,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from wayfinder.frames import with_object_strings
 from wayfinder.ingest.schema import (
     DIGITS_PATTERN,
     ELEMENT_ID_PATTERN,
@@ -358,7 +359,7 @@ def build_ir(raw: dict[str, pd.DataFrame], warnings: list[str] | None = None) ->
         related_occupations=related.reset_index(drop=True),
     )
     for name, df in ir.tables().items():
-        setattr(ir, name, _restore_object_strings(df))
+        setattr(ir, name, with_object_strings(df))
     return ir
 
 
@@ -549,20 +550,11 @@ def write_ir(ir: OnetIR, out_dir: Path) -> None:
     (out_dir / "manifest.json").write_text(json.dumps(ir.manifest, indent=2), encoding="utf-8")
 
 
-def _restore_object_strings(df: pd.DataFrame) -> pd.DataFrame:
-    """Parquet readers may return pandas' StringDtype; the IR uses object + None."""
-    for col in df.columns:
-        if isinstance(df[col].dtype, pd.StringDtype):
-            values = df[col].astype(object)
-            df[col] = values.where(values.notna(), None)
-    return df
-
-
 def read_ir(cache_dir: Path) -> OnetIR:
     cache_dir = Path(cache_dir)
     manifest = json.loads((cache_dir / "manifest.json").read_text(encoding="utf-8"))
     tables = {
-        name: _restore_object_strings(pd.read_parquet(cache_dir / f"{name}.parquet"))
+        name: with_object_strings(pd.read_parquet(cache_dir / f"{name}.parquet"))
         for name in IR_TABLES
     }
     return OnetIR(**tables, manifest=manifest)
