@@ -1,34 +1,40 @@
-"""Thinness-bucketed report: the headline table of the project.
+"""The evaluation report: both correctness definitions, coverage as a curve.
 
-For each method and each thinness bucket, plus an ``all`` row, it reports n, coverage,
-precision@k (over all queries, and over covered queries only), recall@k and MRR, each
-with a percentile-bootstrap CI. Everything needed to redraw the table or the chart
-(per-query rows, summary, both configs, split statistics) is written next to the
-markdown, so no number in a report is ever detached from what produced it.
+For each correctness definition (D-013) it gives:
+
+1. **Coverage-precision curves.** One panel per thinness bucket, one line per method,
+   one point per threshold on the method's own score scale (``curves_<def>.svg``,
+   ``curves.csv``).
+2. **Operating points at matched overall coverage.** For each target coverage, each
+   method's threshold is chosen on *all* queries: the strictest threshold that still
+   covers at least that fraction. That one threshold is then applied to every bucket.
+   This is how a product would run, with one threshold for everyone. It shows directly
+   whether a method spends its coverage on rich profiles (``operating_points.csv``).
+3. **Ranking quality at the loosest threshold**: MRR, recall@k and recall@k_max (the
+   retrieval ceiling), with bootstrap CIs (``ranking.csv``).
+4. **Retrieval provenance**: for methods that report which strategy surfaced each
+   recommendation, the share of hits each strategy produced (``provenance.csv``).
+
+Per-query outcomes, both configs and the split statistics are written alongside, so
+nothing in a report is detached from what produced it.
 """
 
 from __future__ import annotations
 
 import json
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from dataclasses import asdict
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 from eval.config import MetricsConfig
-from eval.metrics import bootstrap_ci
-from eval.protocol import EvalCase
-from eval.thinning import bucket_label, bucket_order
+from eval.metrics import bootstrap_ci, curve_thresholds, loosest, masks, point_at
+from eval.plot import curves_svg
 
-# (summary column, per-query column, covered-only?)
-METRICS: tuple[tuple[str, str, bool], ...] = (
-    ("coverage", "covered", False),
-    ("precision", "precision", False),
-    ("precision_covered", "precision", True),
-    ("recall", "recall", False),
-    ("mrr", "rr", False),
-)
+ALL = "all"
+MAX_TARGET = "max"
 SYNTHETIC_BANNER = (
     "> **SYNTHETIC DATA: NOT A RESULT.** These numbers come from `eval/synthetic.py`, a "
     "rule-generated career world used only to check that the harness runs end to end. "
@@ -36,122 +42,323 @@ SYNTHETIC_BANNER = (
 )
 
 
-def per_query_rows(
-    method: str, cases: Sequence[EvalCase], scores: Sequence, edges: Sequence[int],
-    candidate_labels: frozenset[str],
-) -> pd.DataFrame:  # fmt: skip
-    return pd.DataFrame(
-        {
-            "method": method,
-            "query_id": [c.query.query_id for c in cases],
-            "person_id": [c.query.person_id for c in cases],
-            "n_skills": [c.query.n_skills for c in cases],
-            "full_n_skills": [c.query.full_n_skills for c in cases],
-            "bucket": [bucket_label(c.query.n_skills, edges) for c in cases],
-            "precision": [s.precision for s in scores],
-            "recall": [s.recall for s in scores],
-            "rr": [s.rr for s in scores],
-            "covered": [float(s.covered) for s in scores],
-            "truth_in_pool": [c.truth <= candidate_labels for c in cases],
-        }
+def _groups(g: pd.DataFrame, order: Sequence[str]) -> Iterator[tuple[str, pd.DataFrame]]:
+    yield ALL, g
+    for bucket in order:
+        gb = g[g["bucket"] == bucket]
+        if len(gb):
+            yield bucket, gb
+
+
+def _arrays(g: pd.DataFrame) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    return (
+        g["top_score"].to_numpy(dtype=float),
+        g["hit_rank"].to_numpy(dtype=int),
+        g["hit_score"].to_numpy(dtype=float),
     )
 
 
-def summarize(per_query: pd.DataFrame, edges: Sequence[int], cfg: MetricsConfig) -> pd.DataFrame:
-    rng = np.random.default_rng(cfg.seed)
-    order = [*bucket_order(edges), "all"]
+def curve_frame(per_query: pd.DataFrame, cfg: MetricsConfig, order: Sequence[str]) -> pd.DataFrame:
     rows = []
-    groups = [(m, b, g) for (m, b), g in per_query.groupby(["method", "bucket"])]
-    groups += [(m, "all", g) for m, g in per_query.groupby("method")]
-    for method, bucket, g in groups:
-        row: dict = {"method": method, "bucket": bucket, "n": len(g)}
-        covered = g["covered"] > 0
-        row["n_covered"] = int(covered.sum())
-        for name, col, covered_only in METRICS:
-            values = g.loc[covered, col] if covered_only else g[col]
-            values = values.to_numpy(dtype=float)
-            row[name] = float(values.mean()) if len(values) else float("nan")
-            lo, hi = bootstrap_ci(values, cfg.n_bootstrap, cfg.ci_level, rng)
-            row[f"{name}_lo"], row[f"{name}_hi"] = lo, hi
-        rows.append(row)
-    out = pd.DataFrame(rows)
-    if out.empty:
-        return out
-    out["bucket"] = pd.Categorical(out["bucket"], categories=order, ordered=True)
-    return out.sort_values(["bucket", "method"]).reset_index(drop=True)
+    for (definition, method), g in per_query.groupby(["definition", "method"], sort=False):
+        taus = curve_thresholds(g["top_score"].to_numpy(dtype=float), cfg.curve_points)
+        for bucket, gb in _groups(g, order):
+            top, hr, hs = _arrays(gb)
+            for i, tau in enumerate(taus):
+                point = point_at(top, hr, hs, float(tau), cfg.precision_k, cfg.recall_k)
+                rows.append(
+                    {"definition": definition, "method": method, "bucket": bucket, "point": i,
+                     "threshold": float(tau), **asdict(point)}
+                )  # fmt: skip
+    return pd.DataFrame(rows)
 
 
-def _cell(row: pd.Series, name: str) -> str:
-    v, lo, hi = row[name], row[f"{name}_lo"], row[f"{name}_hi"]
-    if pd.isna(v):
-        return "n/a"
-    ci = "" if pd.isna(lo) else f" [{lo:.3f}, {hi:.3f}]"
-    return f"{v:.3f}{ci}"
+def _targets(cfg: MetricsConfig) -> list[tuple[str, float | None]]:
+    return [(MAX_TARGET, None), *((f"{c:g}", c) for c in cfg.coverage_targets)]
 
 
-def _table(summary: pd.DataFrame, name: str, methods: Sequence[str]) -> str:
-    lines = ["| bucket (skills) | n | " + " | ".join(methods) + " |"]
-    lines.append("|---|---|" + "---|" * len(methods))
-    for bucket, g in summary.groupby("bucket", observed=True, sort=True):
-        by_method = g.set_index("method")
-        n = int(g["n"].iloc[0])
-        cells = [_cell(by_method.loc[m], name) if m in by_method.index else "n/a" for m in methods]
-        lines.append(f"| {bucket} | {n} | " + " | ".join(cells) + " |")
+def operating_frame(
+    per_query: pd.DataFrame, curves: pd.DataFrame, cfg: MetricsConfig, order: Sequence[str]
+) -> pd.DataFrame:
+    rng = np.random.default_rng(cfg.seed)
+    k = cfg.precision_k
+    rows = []
+    for (definition, method), g in per_query.groupby(["definition", "method"], sort=False):
+        overall = curves[
+            (curves["definition"] == definition)
+            & (curves["method"] == method)
+            & (curves["bucket"] == ALL)
+        ]
+        for target, c in _targets(cfg):
+            if c is None:
+                tau, reachable = 0.0, True
+            else:
+                ok = overall[overall["coverage"] >= c]
+                reachable = not ok.empty
+                tau = float(ok["threshold"].max()) if reachable else float("nan")
+            for bucket, gb in _groups(g, order):
+                row = {
+                    "definition": definition,
+                    "method": method,
+                    "target": target,
+                    "reachable": reachable,
+                    "threshold": tau,
+                    "bucket": bucket,
+                    "n": len(gb),
+                }
+                if reachable:
+                    top, hr, hs = _arrays(gb)
+                    covered, hit = masks(top, hr, hs, tau, k)
+                    values = hit[covered] / k
+                    lo, hi = bootstrap_ci(values, cfg.n_bootstrap, cfg.ci_level, rng)
+                    row |= {
+                        "n_covered": int(covered.sum()),
+                        "coverage": float(covered.mean()),
+                        "precision_covered": float(values.mean()) if len(values) else np.nan,
+                        "precision_lo": lo,
+                        "precision_hi": hi,
+                    }
+                else:
+                    row |= dict.fromkeys(
+                        ["n_covered", "coverage", "precision_covered", "precision_lo",
+                         "precision_hi"], np.nan
+                    )  # fmt: skip
+                rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def ranking_frame(
+    per_query: pd.DataFrame, cfg: MetricsConfig, order: Sequence[str]
+) -> pd.DataFrame:
+    rng = np.random.default_rng(cfg.seed + 1)
+    rows = []
+    for (definition, method), g in per_query.groupby(["definition", "method"], sort=False):
+        for bucket, gb in _groups(g, order):
+            metrics = loosest(gb["hit_rank"].to_numpy(dtype=int), cfg.recall_k)
+            row = {"definition": definition, "method": method, "bucket": bucket, "n": len(gb)}
+            for name, values in metrics.items():
+                lo, hi = bootstrap_ci(values, cfg.n_bootstrap, cfg.ci_level, rng)
+                row |= {name: float(values.mean()), f"{name}_lo": lo, f"{name}_hi": hi}
+            rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def provenance_frame(per_query: pd.DataFrame) -> pd.DataFrame:
+    hits = per_query[(per_query["hit_rank"] >= 0) & (per_query["hit_sources"] != "")]
+    rows = []
+    for (definition, method), g in hits.groupby(["definition", "method"], sort=False):
+        sets = [set(s.split("+")) for s in g["hit_sources"]]
+        for strategy in sorted(set().union(*sets)):
+            only = sum(1 for s in sets if s == {strategy})
+            rows.append(
+                {"definition": definition, "method": method, "strategy": strategy,
+                 "hits": len(sets), "share_of_hits": sum(strategy in s for s in sets) / len(sets),
+                 "share_only_this": only / len(sets)}
+            )  # fmt: skip
+    return pd.DataFrame(
+        rows,
+        columns=["definition", "method", "strategy", "hits", "share_of_hits", "share_only_this"],
+    )
+
+
+# ------------------------------------------------------------------ markdown
+
+
+def _num(v: float, digits: int = 3) -> str:
+    return "—" if v is None or pd.isna(v) else f"{v:.{digits}f}"
+
+
+def _ci(lo: float, hi: float) -> str:
+    return "" if pd.isna(lo) else f" [{lo:.3f}, {hi:.3f}]"
+
+
+def _bucket_rows(frame: pd.DataFrame, order: Sequence[str]) -> list[str]:
+    present = set(frame["bucket"])
+    return [b for b in [ALL, *order] if b in present]
+
+
+def _op_table(ops: pd.DataFrame, methods: Sequence[str], order: Sequence[str], k: int) -> str:
+    lines = ["| bucket (skills) | n | " + " | ".join(methods) + " |",
+             "|---|---|" + "---|" * len(methods)]  # fmt: skip
+    for bucket in _bucket_rows(ops, order):
+        g = ops[ops["bucket"] == bucket].set_index("method")
+        cells = []
+        for m in methods:
+            if m not in g.index:
+                cells.append("—")
+                continue
+            r = g.loc[m]
+            if not r["reachable"]:
+                cells.append("unreachable")
+            else:
+                p = _num(r["precision_covered"]) + _ci(r["precision_lo"], r["precision_hi"])
+                cells.append(f"cov {_num(r['coverage'], 2)} · P@{k} {p}")
+        lines.append(f"| {bucket} | {int(g['n'].iloc[0])} | " + " | ".join(cells) + " |")
     return "\n".join(lines)
 
 
-def render_markdown(summary: pd.DataFrame, header: dict, methods: Sequence[str]) -> str:
+def _rank_table(
+    rank: pd.DataFrame, metric: str, methods: Sequence[str], order: Sequence[str]
+) -> str:
+    lines = ["| bucket (skills) | n | " + " | ".join(methods) + " |",
+             "|---|---|" + "---|" * len(methods)]  # fmt: skip
+    for bucket in _bucket_rows(rank, order):
+        g = rank[rank["bucket"] == bucket].set_index("method")
+        cells = [
+            _num(g.loc[m, metric]) + _ci(g.loc[m, f"{metric}_lo"], g.loc[m, f"{metric}_hi"])
+            if m in g.index else "—"
+            for m in methods
+        ]  # fmt: skip
+        lines.append(f"| {bucket} | {int(g['n'].iloc[0])} | " + " | ".join(cells) + " |")
+    return "\n".join(lines)
+
+
+def _prov_table(prov: pd.DataFrame) -> str:
+    if prov.empty:
+        return "No method in this run reports retrieval sources."
+    lines = ["| method | strategy | hits | share of hits | share surfaced only by it |",
+             "|---|---|---|---|---|"]  # fmt: skip
+    for r in prov.itertuples(index=False):
+        lines.append(
+            f"| {r.method} | {r.strategy} | {r.hits} | {r.share_of_hits:.3f} | "
+            f"{r.share_only_this:.3f} |"
+        )
+    return "\n".join(lines)
+
+
+def render_markdown(
+    header: dict,
+    ops: pd.DataFrame,
+    ranking: pd.DataFrame,
+    provenance: pd.DataFrame,
+    methods: Sequence[str],
+    order: Sequence[str],
+    svg_names: dict[str, str],
+) -> str:
     cfg = header["metrics"]
+    k, rk, kmax = cfg["precision_k"], cfg["recall_k"], cfg["k_max"]
     parts = ["# Evaluation report", ""]
     if header.get("synthetic"):
         parts += [SYNTHETIC_BANNER, ""]
+    defs = ", ".join(f"`{d['name']}` ({d['version']})" for d in header["definitions"])
     parts += [
         f"- run: `{header['run_id']}`",
         f"- data: {header['data_source']}",
         f"- temporal cutoff: {header['split']['cutoff']}",
-        f"- correct prediction means: same `{header['label_strategy']}` label (D-013)",
+        f"- correctness definitions, both always reported: {defs} (D-013)",
+        f"- frozen resolver alias data: `{header['onet_alias_digest']}`",
         f"- thinning: {header['thinning']} (D-014)",
-        f"- shown threshold: score > {cfg['min_score']} (D-015)",
-        f"- test cases: {header['split']['test_cases']} people, {header['n_queries']} queries "
-        f"after thinning",
-        f"- truth reachable from training labels: {header['split']['truth_in_candidate_pool']}",
+        f"- methods: {', '.join(methods)}",
+        f"- test cases before labelling: {header['split']['test_cases']} people, "
+        f"{header['n_queries']} queries after thinning",
+        f"- invalid recommendations dropped: {header['invalid_recommendations']}",
         f"- CIs: {int(cfg['ci_level'] * 100)}% percentile bootstrap over queries, "
         f"{cfg['n_bootstrap']} resamples",
         "",
-        f"precision@{cfg['precision_k']} has a ceiling of {1 / cfg['precision_k']:.3f} with one "
-        "true next role per person. Uncovered queries score 0 on every ranking metric "
-        "except `precision_covered`.",
+        "## How to read this report",
+        "",
+        "Every result appears twice, once per correctness definition. The two are "
+        "independent of the resolver under test (D-013). Coverage is a curve, not a "
+        "number: each method is swept over thresholds on its own score scale, and "
+        "methods are compared at matched coverage (D-015). "
+        f"precision@{k} is computed among covered queries; its ceiling is {1 / k:.3f} "
+        "because there is one true next role per person. Operating points choose one "
+        "threshold per method on *all* queries and apply it to every bucket. "
+        "The full curves are in `curves.csv`.",
         "",
     ]
-    if summary.empty:
-        return "\n".join([*parts, "**No test cases.** Nothing to report; see split stats.", ""])
-    sections = [
-        ("Coverage", "coverage"),
-        (f"Precision@{cfg['precision_k']}", "precision"),
-        (f"Recall@{cfg['recall_k']}", "recall"),
-        ("MRR", "mrr"),
-        (f"Precision@{cfg['precision_k']}, covered queries only", "precision_covered"),
-    ]
-    for title, name in sections:
-        parts += [f"## {title}", "", _table(summary, name, methods), ""]
+    for d in header["definitions"]:
+        name = d["name"]
+        dropped = ", ".join(f"{r}: {n}" for r, n in d["dropped_people"].items())
+        parts += [
+            f"## Correctness: {d['title']} ({d['version']})",
+            "",
+            f"- people: {d['people']}, queries: {d['queries']}",
+            f"- people dropped under this definition: {dropped}",
+            f"- truth reachable from training roles: {_num(d['truth_in_candidate_pool'])}",
+            "",
+            "### Coverage-precision curves",
+            "",
+            f"![coverage-precision curves, {name}]({svg_names[name]})",
+            "",
+            "### Operating points at matched overall coverage",
+            "",
+        ]
+        dops = ops[ops["definition"] == name]
+        for target in dops["target"].drop_duplicates():
+            heading = (
+                "#### Loosest threshold (maximum coverage)"
+                if target == MAX_TARGET
+                else f"#### Overall coverage ≥ {target}"
+            )
+            parts += [heading, "", _op_table(dops[dops["target"] == target], methods, order, k), ""]
+        drank = ranking[ranking["definition"] == name]
+        parts += [
+            "### Ranking quality at the loosest threshold",
+            "",
+            "#### MRR",
+            "",
+            _rank_table(drank, "rr", methods, order),
+            "",
+            f"#### Recall@{rk}",
+            "",
+            _rank_table(drank, "recall", methods, order),
+            "",
+            f"#### Recall@{kmax} (retrieval ceiling)",
+            "",
+            _rank_table(drank, "recall_kmax", methods, order),
+            "",
+            "### Retrieval provenance",
+            "",
+            _prov_table(provenance[provenance["definition"] == name]),
+            "",
+        ]
     return "\n".join(parts)
 
 
 def write_report(
     out_dir: Path,
     per_query: pd.DataFrame,
-    summary: pd.DataFrame,
     header: dict,
+    cfg: MetricsConfig,
     methods: Sequence[str],
+    order: Sequence[str],
     eval_config: dict,
     wayfinder_config: dict,
 ) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
+    curves = curve_frame(per_query, cfg, order)
+    ops = operating_frame(per_query, curves, cfg, order)
+    ranking = ranking_frame(per_query, cfg, order)
+    provenance = provenance_frame(per_query)
+
     per_query.to_parquet(out_dir / "per_query.parquet", index=False)
-    summary.to_csv(out_dir / "summary.csv", index=False)
+    curves.to_csv(out_dir / "curves.csv", index=False)
+    ops.to_csv(out_dir / "operating_points.csv", index=False)
+    ranking.to_csv(out_dir / "ranking.csv", index=False)
+    provenance.to_csv(out_dir / "provenance.csv", index=False)
     (out_dir / "header.json").write_text(json.dumps(header, indent=2, default=str), "utf-8")
     (out_dir / "eval_config.json").write_text(json.dumps(eval_config, indent=2), "utf-8")
     (out_dir / "wayfinder_config.json").write_text(json.dumps(wayfinder_config, indent=2), "utf-8")
+
+    svg_names = {}
+    for d in header["definitions"]:
+        name = d["name"]
+        svg_names[name] = f"curves_{name}.svg"
+        panels = [b for b in [ALL, *order] if b in set(curves["bucket"])]
+        svg = curves_svg(
+            curves[curves["definition"] == name],
+            methods,
+            panels,
+            y_max=1.0 / cfg.precision_k,
+            title=f"Coverage-precision, {d['title']} ({d['version']})",
+            y_label=f"precision@{cfg.precision_k} | covered",
+        )
+        (out_dir / svg_names[name]).write_text(svg, encoding="utf-8")
+
     report = out_dir / "report.md"
-    report.write_text(render_markdown(summary, header, methods), encoding="utf-8")
+    report.write_text(
+        render_markdown(header, ops, ranking, provenance, methods, order, svg_names),
+        encoding="utf-8",
+    )
     return report

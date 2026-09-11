@@ -64,5 +64,5 @@ def thin_cases(cases: Sequence[EvalCase], config: ThinningConfig) -> list[EvalCa
             tagged.append((n, "full"))
         for k, tag in tagged:
             thinned = replace(q, query_id=f"{q.person_id}@{tag}", skills=tuple(order[:k]))
-            out.append(EvalCase(thinned, case.truth))
+            out.append(replace(case, query=thinned))
     return out

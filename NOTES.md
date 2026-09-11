@@ -111,6 +111,37 @@ banner. The end-to-end tests assert only structure, never values. One structural
 is asserted: the skill-cosine baseline covers nobody at 0 skills. It also reproduces
 the skill-snapshot leak (D-017) on purpose.
 
+### 2026-09-11 — Methods recommend roles; the harness owns the label spaces
+
+A recommendation is a role id: a frozen-normalised title that existed before the
+cutoff. Scoring maps roles into each correctness definition's label space (D-013).
+One recommendation list per method can therefore be scored under both definitions,
+and no method gets to choose the space it is judged in. Before scoring, lists are put
+in a canonical order (score descending, then role id), so no method's internal
+tie-breaking can matter. Ids outside the training catalogue are dropped and counted
+under `invalid_recommendations` in the report header. `eval/labels.py` was removed;
+its live-resolver labelling is exactly what D-013 ruled out.
+
+### 2026-09-11 — The coverage curve is computed from three numbers per query
+
+Scores are sorted, so thresholding a list at τ always leaves a prefix. Storing
+`top_score`, `hit_rank` and `hit_score` per query is therefore enough to evaluate
+coverage and precision at any τ exactly, without re-ranking. `per_query.parquet` holds
+exactly those, so any threshold can be recomputed later from the saved run.
+
+### 2026-09-11 — Curves are drawn as hand-written SVG
+
+matplotlib is not in the CLAUDE.md stack, and a line plot is about eighty lines of
+SVG. The figure uses the Okabe-Ito palette and an explicit white background, so it
+renders the same in dark viewers. Phase 4's headline chart can be built from
+`curves.csv` and `operating_points.csv` with any tool.
+
+### 2026-09-11 — `eval.run` prints UTF-8
+
+The report contains ≥, · and —, which the default Windows console code page cannot
+encode. `main()` reconfigures stdout to UTF-8 with replacement. The files on disk are
+always UTF-8.
+
 ### 2026-09-11 — Every Makefile target goes through `uv run`
 
 `uv run` resolves `.venv` the same way on Windows (`.venv/Scripts`) and POSIX

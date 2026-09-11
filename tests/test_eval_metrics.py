@@ -1,54 +1,56 @@
 from __future__ import annotations
 
+from itertools import pairwise
+
 import numpy as np
 import pytest
 
-from eval.metrics import bootstrap_ci, score_query, shown
-from eval.protocol import Recommendation
+from eval.metrics import bootstrap_ci, curve_thresholds, loosest, point_at
+
+# Four queries: (top score, hit rank, hit score). Query 2 got no recommendations.
+TOP = np.array([0.9, 0.5, np.nan, 0.2])
+HIT_RANK = np.array([0, 3, -1, 7])
+HIT_SCORE = np.array([0.9, 0.3, np.nan, 0.1])
 
 
-def test_hit_at_rank_three() -> None:
-    s = score_query(["a", "b", "c", "d", "e", "f"], frozenset({"c"}), 5, 10)
-    assert s.precision == pytest.approx(0.2)  # 1 hit / k=5: the ceiling with one truth
-    assert s.recall == 1.0
-    assert s.rr == pytest.approx(1 / 3)
-    assert s.covered
+def test_thresholds_start_at_zero_are_unique_and_ignore_nan() -> None:
+    t = curve_thresholds(np.array([0.2, 0.5, 0.9, np.nan]), 3)
+    assert t.tolist() == pytest.approx([0.0, 0.2, 0.5, 0.9])
+    assert curve_thresholds(np.array([np.nan]), 5).tolist() == [0.0]
 
 
-def test_hit_beyond_precision_k_but_within_recall_k() -> None:
-    ranked = [f"x{i}" for i in range(7)] + ["t"]
-    s = score_query(ranked, frozenset({"t"}), 5, 10)
-    assert s.precision == 0.0
-    assert s.recall == 1.0
-    assert s.rr == pytest.approx(1 / 8)
+def test_loosest_point() -> None:
+    p = point_at(TOP, HIT_RANK, HIT_SCORE, 0.0, 5, 10)
+    assert (p.n, p.n_covered) == (4, 3)
+    assert p.coverage == pytest.approx(0.75)
+    # Hits within 5: queries 0 and 1 of the 3 covered.
+    assert p.precision_covered == pytest.approx((2 / 3) / 5)
+    assert p.recall_covered == pytest.approx(1.0)  # query 3's hit is at rank 7 < 10
+    assert p.precision_all == pytest.approx(2 / 5 / 4)
 
 
-def test_miss_and_empty() -> None:
-    miss = score_query(["a", "b"], frozenset({"z"}), 5, 10)
-    assert (miss.precision, miss.recall, miss.rr, miss.covered) == (0.0, 0.0, 0.0, True)
-    empty = score_query([], frozenset({"z"}), 5, 10)
-    assert (empty.precision, empty.recall, empty.rr, empty.covered) == (0.0, 0.0, 0.0, False)
+def test_threshold_shows_only_the_prefix_scoring_at_least_tau() -> None:
+    p = point_at(TOP, HIT_RANK, HIT_SCORE, 0.4, 5, 10)
+    # Queries 0 and 1 are still covered, but query 1's hit scored 0.3 and is hidden.
+    assert p.n_covered == 2
+    assert p.coverage == pytest.approx(0.5)
+    assert p.precision_covered == pytest.approx((1 / 2) / 5)
 
 
-def test_multiple_truths() -> None:
-    s = score_query(["a", "b", "c"], frozenset({"a", "c", "q"}), 5, 10)
-    assert s.precision == pytest.approx(2 / 5)
-    assert s.recall == pytest.approx(2 / 3)
-    assert s.rr == 1.0
+def test_coverage_never_increases_with_the_threshold() -> None:
+    rng = np.random.default_rng(0)
+    top = rng.random(200)
+    ranks = rng.integers(-1, 20, 200)
+    scores = np.where(ranks >= 0, top * rng.random(200), np.nan)
+    covs = [point_at(top, ranks, scores, t, 5, 10).coverage for t in curve_thresholds(top, 21)]
+    assert all(a >= b for a, b in pairwise(covs))
 
 
-def test_shown_applies_threshold_current_role_dedup_and_cap() -> None:
-    recs = [
-        Recommendation("current", 0.9),
-        Recommendation("a", 0.8),
-        Recommendation("a", 0.7),
-        Recommendation("b", 0.0),  # not strictly above the threshold
-        Recommendation("c", 0.5),
-        Recommendation("d", 0.4),
-    ]
-    assert shown(recs, "current", 0.0, 10) == ["a", "c", "d"]
-    assert shown(recs, "current", 0.0, 2) == ["a", "c"]
-    assert shown(recs, "current", 0.45, 10) == ["a", "c"]
+def test_loosest_ranking_metrics() -> None:
+    m = loosest(HIT_RANK, 10)
+    assert m["rr"].tolist() == pytest.approx([1.0, 0.25, 0.0, 1 / 8])
+    assert m["recall"].tolist() == [1.0, 1.0, 0.0, 1.0]
+    assert m["recall_kmax"].tolist() == [1.0, 1.0, 0.0, 1.0]
 
 
 def test_bootstrap_ci_properties() -> None:
@@ -57,6 +59,5 @@ def test_bootstrap_ci_properties() -> None:
     values = np.random.default_rng(1).random(200)
     lo, hi = bootstrap_ci(values, 500, 0.95, np.random.default_rng(2))
     assert lo < values.mean() < hi
-    again = bootstrap_ci(values, 500, 0.95, np.random.default_rng(2))
-    assert (lo, hi) == again
+    assert bootstrap_ci(values, 500, 0.95, np.random.default_rng(2)) == (lo, hi)
     assert all(np.isnan(bootstrap_ci(np.array([]), 100, 0.95, rng)))

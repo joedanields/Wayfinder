@@ -8,7 +8,9 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
+from pydantic import ValidationError
 
+from eval.baselines import BASELINE_NAMES
 from eval.config import EvalConfig, load_eval_config
 from eval.run import main, run
 
@@ -19,71 +21,98 @@ def test_eval_yaml_matches_code_defaults() -> None:
     assert load_eval_config(REPO / "configs" / "eval.yaml") == EvalConfig()
 
 
-@pytest.fixture
-def smoke_config(tmp_path: Path, onet_fixture_dir: Path) -> EvalConfig:
+def _wayfinder_yaml(tmp_path: Path, onet_raw: Path) -> Path:
     wf = tmp_path / "wayfinder.yaml"
     wf.write_text(
         "paths:\n"
-        f"  onet_raw: {onet_fixture_dir.as_posix()}\n"
-        f"  onet_interim: {(tmp_path / 'interim').as_posix()}\n",
+        f"  onet_raw: {onet_raw.as_posix()}\n"
+        f"  onet_interim: {(tmp_path / 'interim').as_posix()}\n"
+        f"  artifacts: {(tmp_path / 'artifacts').as_posix()}\n",
         encoding="utf-8",
     )
+    return wf
+
+
+@pytest.fixture
+def smoke_config(tmp_path: Path, onet_fixture_dir: Path) -> EvalConfig:
     base = load_eval_config(REPO / "configs" / "eval_smoke.yaml")
     return base.model_copy(
         update={
-            "wayfinder_config": wf,
+            "wayfinder_config": _wayfinder_yaml(tmp_path, onet_fixture_dir),
             "output_dir": tmp_path / "out",
             "metrics": base.metrics.model_copy(update={"n_bootstrap": 50}),
         }
     )
 
 
-def test_smoke_run_end_to_end(smoke_config: EvalConfig) -> None:
-    report = run(smoke_config)
-    out = report.parent
-    for name in ("per_query.parquet", "summary.csv", "header.json", "eval_config.json",
-                 "wayfinder_config.json"):  # fmt: skip
-        assert (out / name).is_file(), name
-    text = report.read_text(encoding="utf-8")
+@pytest.fixture
+def smoke_run(smoke_config: EvalConfig) -> Path:
+    return run(smoke_config).parent
+
+
+def test_smoke_run_writes_every_artefact(smoke_run: Path) -> None:
+    for name in ("report.md", "per_query.parquet", "curves.csv", "operating_points.csv",
+                 "ranking.csv", "provenance.csv", "header.json", "eval_config.json",
+                 "wayfinder_config.json", "curves_strict_title.svg",
+                 "curves_occupation.svg"):  # fmt: skip
+        assert (smoke_run / name).is_file(), name
+    assert (smoke_run / "curves_occupation.svg").read_text("utf-8").startswith("<svg")
+
+
+def test_report_has_both_definitions_and_curves_not_a_coverage_point(smoke_run: Path) -> None:
+    text = (smoke_run / "report.md").read_text("utf-8")
     assert "SYNTHETIC DATA: NOT A RESULT" in text
-    assert "same `occupation` label" in text
-
-    summary = pd.read_csv(out / "summary.csv")
-    assert set(summary["method"]) == {"cosine_skills", "dept_popularity", "bm25_titles"}
-    assert {"0", "all"} <= set(summary["bucket"].astype(str))
-    for col in ("coverage", "precision", "recall", "mrr"):
-        assert summary[col].between(0, 1).all()
-    assert (summary["precision"] <= 1 / 5 + 1e-9).all()  # one truth per person
-
-    # Structural, not a result: with zero skills, skill cosine cannot recommend anything,
-    # while the title- and department-based baselines are unaffected by thinning.
-    zero = summary[summary["bucket"].astype(str) == "0"].set_index("method")
-    assert zero.loc["cosine_skills", "coverage"] == 0.0
-    assert zero.loc["bm25_titles", "coverage"] > 0.0
-
-    header = json.loads((out / "header.json").read_text(encoding="utf-8"))
+    assert "## Correctness: strict title match (title-norm-v1)" in text
+    assert "## Correctness: occupation via frozen resolver (occupation-v1)" in text
+    assert "![coverage-precision curves, occupation](curves_occupation.svg)" in text
+    assert "\n## Coverage\n" not in text  # no stand-alone coverage number any more
+    header = json.loads((smoke_run / "header.json").read_text("utf-8"))
+    assert [d["name"] for d in header["definitions"]] == ["strict_title", "occupation"]
     assert header["synthetic"] is True
-    assert header["split"]["test_cases"] > 0
+    assert all(n == 0 for n in header["invalid_recommendations"].values())
 
 
-def test_title_labels_need_no_onet(smoke_config: EvalConfig, tmp_path: Path) -> None:
-    missing = tmp_path / "no_onet.yaml"
-    missing.write_text(f"paths:\n  onet_raw: {(tmp_path / 'none').as_posix()}\n", "utf-8")
-    cfg = smoke_config.model_copy(
-        update={
-            "wayfinder_config": missing,
-            "labels": smoke_config.labels.model_copy(update={"strategy": "normalized_title"}),
-            "baselines": smoke_config.baselines.model_copy(update={"department_source": "field"}),
-        }
-    )
-    assert "normalized_title" in run(cfg).read_text(encoding="utf-8")
+def test_curves_are_monotone_and_bounded(smoke_run: Path) -> None:
+    curves = pd.read_csv(smoke_run / "curves.csv", dtype={"bucket": str})
+    assert set(curves["definition"]) == {"strict_title", "occupation"}
+    assert set(curves["method"]) == set(BASELINE_NAMES)
+    for _, g in curves.groupby(["definition", "method", "bucket"]):
+        cov = g.sort_values("threshold")["coverage"].to_numpy()
+        assert (cov[:-1] >= cov[1:] - 1e-12).all()
+    assert (curves["precision_covered"].dropna() <= 0.2 + 1e-9).all()
 
 
-def test_missing_real_data_exits_2_with_pointer(tmp_path: Path, capsys) -> None:
+def test_zero_skill_bucket_structure(smoke_run: Path) -> None:
+    """Structural, not a result: with zero skills, skill cosine cannot recommend anything,
+    under either definition, at any threshold."""
+    ops = pd.read_csv(smoke_run / "operating_points.csv", dtype={"bucket": str, "target": str})
+    zero = ops[(ops["bucket"] == "0") & (ops["method"] == "cosine_skills") & ops["reachable"]]
+    assert set(zero["definition"]) == {"strict_title", "occupation"}
+    assert (zero["coverage"] == 0.0).all()
+
+
+def test_both_definitions_cannot_be_switched_off() -> None:
+    with pytest.raises(ValidationError):
+        EvalConfig.model_validate({"truth": {"definitions": ["strict_title"]}})
+    with pytest.raises(ValidationError):
+        EvalConfig.model_validate({"labels": {"strategy": "occupation"}})
+
+
+def test_missing_onet_exits_2_with_pointer(tmp_path: Path, capsys) -> None:
     cfg = tmp_path / "eval.yaml"
+    wf = _wayfinder_yaml(tmp_path, tmp_path / "no_onet")
+    cfg.write_text(f"wayfinder_config: {wf.as_posix()}\ndata:\n  source: synthetic\n", "utf-8")
+    assert main(["--config", str(cfg)]) == 2
+    assert "data/README.md" in capsys.readouterr().err
+
+
+def test_missing_career_data_exits_2_with_pointer(
+    tmp_path: Path, onet_fixture_dir: Path, capsys
+) -> None:
+    cfg = tmp_path / "eval.yaml"
+    wf = _wayfinder_yaml(tmp_path, onet_fixture_dir)
     cfg.write_text(
-        "labels:\n  strategy: normalized_title\n"
-        "baselines:\n  department_source: field\n"
+        f"wayfinder_config: {wf.as_posix()}\n"
         "data:\n"
         f"  positions: {(tmp_path / 'p.csv').as_posix()}\n"
         f"  person_skills: {(tmp_path / 's.csv').as_posix()}\n",

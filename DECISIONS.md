@@ -32,9 +32,9 @@ off, with date), `SUPERSEDED`.
 | D-010 | Frequency vs distinctiveness in the title prior | `priors.weighting` | `tfidf` | OPEN (default set by author's instruction; rationale needs sign-off) |
 | D-011 | Source of P(skill \| title) | `priors.source` | `onet` | OPEN (blocked on postings data) |
 | D-012 | Temporal cutoff and test window | `split.*` | 0.8 quantile of move dates, 730-day horizon, all moves | OPEN |
-| D-013 | What counts as a correct prediction | `labels.strategy`, `labels.drop_same_label_moves` | `occupation`, drop same-label moves | OPEN (**circularity risk; most likely to be attacked**) |
+| D-013 | What counts as a correct prediction | `truth.drop_same_label_moves`, `truth.occupation_ambiguous` | both definitions always (strict title + frozen-resolver occupation); drop same-label moves; ambiguous = accept any | PARTLY DECIDED (independence and both definitions: author, 2026-09-11; sub-decisions open) |
 | D-014 | Profile thinning protocol and buckets | `thinning.*` | simulated, nested, levels 0/1/3/5/10, common population | OPEN |
-| D-015 | Coverage threshold and metric conventions | `metrics.min_score`, `metrics.min_score_overrides` | score > 0 | OPEN (**decide before quoting coverage**) |
+| D-015 | Coverage as a curve, and how it is sampled | `metrics.curve_points`, `metrics.coverage_targets` | 21 per-method quantile thresholds; operating points at overall coverage 0.8/0.5/0.2, chosen globally | PARTLY DECIDED (curve not point: author, 2026-09-11; sampling and summary open) |
 | D-016 | Baseline fairness details | `baselines.department_source`, `baselines.popularity_fallback` | `auto`, `none` | OPEN |
 | D-017 | Skill-snapshot leakage | none (needs a mitigation decision) | accepted and documented | OPEN |
 
@@ -419,39 +419,67 @@ same occupation. That will be one of the first things an interviewer probes.
 
 ## D-013 — What counts as a correct prediction
 
-- **Status:** OPEN. **This is the decision most likely to be attacked in an interview.**
-- **Config keys:** `labels.strategy` (`occupation`), `labels.drop_same_label_moves`
-  (true)
-- **Code:** `eval/labels.py`
+- **Status:** PARTLY DECIDED.
+  - **Decided by the author (2026-09-11):** ground truth must not depend on the title
+    resolver under test, and every result is reported under two independent
+    definitions.
+  - **Still open:** the sub-decisions in the table below.
+- **Config keys:** `truth.drop_same_label_moves` (true), `truth.occupation_ambiguous`
+  (`accept_any`). There is deliberately no key that turns either definition off.
+- **Code:** `eval/truth/`, `eval/scoring.py`. Isolation is enforced by
+  `tests/test_truth.py`.
 
-| Option | What it buys | What it costs |
-|---|---|---|
-| `occupation`: the same top O*NET occupation (default) | A clean shared label space (~1k labels). Tolerant of title noise ("Sr. SWE" and "Software Developer" are the same role). | Ground truth passes through Wayfinder's own title resolver (see below). Resolver errors become label noise. Distinct real roles collapse, e.g. Data Engineer and Data Scientist if they share a SOC code. |
-| `normalized_title`: the same normalised title string | No model inside the ground truth; the most stringent option. | Every title variant is its own role, so near misses count as wrong and every method scores near zero. The harness can't tell methods apart. |
-| `soc_major_group`: the same 2-digit SOC group | Robust and dense. | About 23 labels, so a near-random guess scores well. |
+**What is implemented.**
 
-`drop_same_label_moves: true` removes moves whose next label equals the current one,
-such as promotions within one occupation. The harness also removes the current label
-from every method's recommendations, so those moves would be unreachable anyway. The
-alternative is to keep them and allow "stay" as a recommendation, which evaluates a
-different product question.
+- **`strict_title`** (version `title-norm-v1`). Correct iff the recommended role's
+  frozen-normalised title equals the actual next title, normalised the same way. No
+  model is involved.
+- **`occupation`** (version `occupation-v1`). Correct iff the recommended role and the
+  next title share an occupation under a *frozen* resolver: exact alias match plus
+  seniority stripping over the O*NET alias table, with no fuzzy stage.
+- **The frozen copies.** The normaliser and resolver are frozen copies in
+  `eval/truth/`, and that package imports nothing from `wayfinder`. Their file hashes
+  are pinned in the tests. The digest of the alias data they ran over is printed in
+  every report header.
+- **Methods recommend *roles*.** A role is a frozen-normalised title that existed
+  before the cutoff. The harness maps each list into both label spaces and scores it
+  in each, so a method no longer picks a label space.
+- **The department proxy** used by the popularity baseline also moved to the frozen
+  resolver. The whole harness is therefore independent of the code under test; only
+  the Wayfinder adapter imports Wayfinder.
+- **How isolation is enforced**, all in `tests/test_truth.py`:
+  - (1) Statically: no module on the ground-truth path imports live Wayfinder code,
+    and the path is closed, so every eval module it imports is also on the path.
+  - (2) At run time: the ground-truth path runs in a subprocess with the live modules
+    blocked, and a negative control first proves the block works.
+  - (3) Behaviourally: after sabotaging the live resolver and normaliser, every truth
+    label is unchanged.
+  - (4) The frozen files' hashes are pinned. To change them, add a v2 beside v1.
 
-**Why this default.** It is the only label space where title noise does not swamp the
-metric.
+**Open sub-decisions.**
 
-**What breaks it: circularity.** Wayfinder will use the same `TitleResolver` for
-profiles and candidates. If ground truth is produced by that resolver too, Wayfinder
-gets credit for agreeing with itself. A resolver error that sends both the current and
-the next title to the same wrong occupation even counts as a hit. Mitigations, none
-implemented:
+| Sub-decision | Default | Alternative | Trade-off |
+|---|---|---|---|
+| Ambiguous titles ("Analyst" names two occupations) | `accept_any`: any reading counts | `drop`: ambiguous titles get no occupation truth | `accept_any` rewards vague predictions for vague titles. `drop` removes vague titles from the eval, and those are disproportionately the thin-profile people. |
+| Same-label moves | dropped, separately under each definition | keep them and allow "stay" | Under strict, Software Engineer → Senior Software Engineer is a real move. Under occupation it is dropped. So the two definitions evaluate different sets of moves; each one's n is reported. |
+| Frozen resolver scope | exact + seniority-stripped, no fuzzy stage | also freeze today's fuzzy stage | Fuzzy truth labels would be guesses. But without fuzzy, awkward titles ("Associate, Strategy") have no occupation truth, and those are exactly the titles Wayfinder's fuzzy stage exists for. Wayfinder can earn credit on them only under `strict_title`. |
+| Current title the definition cannot label | keep the case, with no current-label exclusion | drop the case | Keeping it is the unbiased choice, but a method can then be credited for recommending the person's own occupation. |
 
-- (a) Freeze a separate, stricter label resolver (exact aliases only) for ground truth.
-- (b) Hand-label a sample of truth titles and report resolver accuracy. **TBD, needs
-  data.**
-- (c) Always report `normalized_title` results alongside, as a non-circular check.
+**What breaks it.**
 
-Also, positions whose titles don't resolve are dropped (`unlabelled_title` in the
-split stats). That drop is biased: unusual titles are removed from the eval.
+1. **Independence of code, not of errors.** At freeze time, the live resolver's exact
+   stage and frozen v1 are the same algorithm over the same alias table. A mapping
+   that is wrong in O*NET's alias table is wrong in both, so it can still count as a
+   hit. Only a hand-labelled sample of truth titles can measure how often this
+   happens. **TBD, needs data.**
+2. **The two definitions will disagree.** Which one the README headline leads with is
+   an interpretation decision, and it is yours. The report and
+   `eval/REPORT_TEMPLATE.md` always show both.
+3. **`strict_title` is very stringent.** Near misses count as wrong, so absolute
+   numbers will be low. Its value is as a non-circular check on the *direction* of
+   differences between methods.
+4. **A biased drop.** Next titles that frozen v1 can't resolve leave occupation-level
+   truth (`no_truth_label`). Unusual titles are removed from that view.
 
 ---
 
@@ -483,32 +511,56 @@ split stats). That drop is biased: unusual titles are removed from the eval.
 
 ---
 
-## D-015 — Coverage threshold and metric conventions
+## D-015 — Coverage: a curve, and how it is sampled
 
-- **Status:** OPEN. **Decide this before quoting any coverage number.**
-- **Config keys:** `metrics.min_score` (0.0, strict `>`),
-  `metrics.min_score_overrides` ({}), `metrics.k_max` (100)
-- **Code:** `eval/metrics.py`, `eval/report.py`
+- **Status:** PARTLY DECIDED.
+  - **Decided by the author (2026-09-11):** coverage is reported as a
+    coverage-precision curve over confidence thresholds, never as a single number.
+  - **Still open:** how the curve is parameterised and summarised (below).
+- **Config keys:** `metrics.curve_points` (21), `metrics.coverage_targets`
+  (0.8, 0.5, 0.2), `metrics.k_max` (100). None of these is a threshold on any method.
+  The old `min_score` keys are gone.
+- **Code:** `eval/metrics.py`, `eval/report.py`, `eval/plot.py`
 
-| Option | What it buys | What it costs |
-|---|---|---|
-| threshold 0, strict (default) | Method-agnostic, no calibration: coverage means "got any recommendation with positive score". | Scores aren't comparable across methods. Popularity and BM25 score above 0 whenever they output anything, so their coverage is high by construction. |
-| per-method native thresholds | Can mirror real product behaviour. | Arbitrary, and tuning them moves headline coverage. |
-| calibrate each method to P(correct) on a validation split, then one shared probability threshold (not implemented) | Comparable across methods; the principled version of "confidence threshold". | Needs a validation split and a calibration step. |
+**What is implemented.**
 
-Other conventions, all visible in the report header:
+- **Thresholds.** For each method they are 0 (show everything) plus 21 quantiles of
+  that method's own per-query top scores, taken over all queries. At threshold τ, a
+  recommendation is shown iff its score ≥ τ, and a person is covered iff anything is
+  shown. Lists are score-sorted, so the shown list is always a prefix, and the curve
+  is exact at every sampled threshold.
+- **Curve y-axis.** precision@5 among covered queries, the selective-prediction
+  convention. `curves.csv` also stores recall@10 among covered queries and precision@5
+  over all queries.
+- **The report**, per correctness definition:
+  - an SVG with one panel per thinness bucket and one line per method;
+  - operating-point tables at the loosest threshold and at overall coverage ≥ 0.8,
+    0.5 and 0.2, where each method's threshold is chosen on all queries and then
+    applied to every bucket;
+  - MRR and recall at the loosest threshold.
 
-- The headline precision is over *all* queries, with uncovered queries scoring 0.
-  `precision_covered` is reported separately.
-- precision@5 has a ceiling of 0.2 with one true next role.
-- MRR is computed over at most `k_max` = 100 shown items.
-- Ties are broken by label; no optimistic or pessimistic tie handling.
-  Popularity produces ties.
+**Open sub-decisions.**
 
-**What breaks it.** CLAUDE.md calls coverage "the honest metric". At threshold 0 it
-only measures "did the method output anything". The meaningful version needs
-calibrated confidence. Without that, a method that always outputs its guess scores
-full coverage.
+| Sub-decision | Default | Alternative | Trade-off |
+|---|---|---|---|
+| Threshold basis | quantiles of each method's own top scores | calibrate each method's scores to P(correct) on a validation split, then use shared probability thresholds | Quantiles need no calibration and give comparison at matched coverage. But "coverage 0.5" then means a different confidence level for each method, and a product needs a calibrated threshold to ship. |
+| Where operating points are chosen | on all queries, then applied to every bucket | separately per bucket | Global is how a product runs, and it shows whether a method spends its coverage on rich profiles. Per bucket compares precision more fairly within a bucket, but no product could run that way. |
+| y-axis | precision among covered queries | precision over all queries; hit rate | Precision among covered tends to rise as coverage falls, while precision over all falls. At low coverage the two tell opposite stories. |
+| What a threshold filters | each item (show items ≥ τ) | each query (show the whole list iff its top score ≥ τ) | Per item matches CLAUDE.md ("any recommendation above the threshold"). Per query keeps list length fixed. |
+| Coverage targets tabulated | 0.8, 0.5, 0.2, plus the loosest threshold | any | Presentation only: the full curve is in `curves.csv`. |
+
+**What breaks it.**
+
+1. **Ties.** Popularity scores are shares with many ties, so its curve has few
+   distinct points and moves in jumps.
+2. **Degenerate scores.** A method whose scores barely vary gets a curve with one or
+   two points. That is honest, but hard to compare.
+3. **Thin support.** Precision among covered at low coverage rests on few queries.
+   CIs are given for the tabulated operating points only. The SVG's curve points have
+   none.
+4. **Quoting a row re-creates the point problem.** An operating-point row is still one
+   threshold. Quoted without the curve, it brings back exactly what this decision
+   removed. The README headline should be the chart.
 
 ---
 
@@ -523,9 +575,12 @@ Choices made while implementing the three required baselines:
 
 - **Department.** Public histories rarely record departments. `auto` uses the recorded
   department where present, and otherwise the SOC major group of the title
-  (`soc:15`). The alternatives: `field` only, which covers nobody without a department
-  and so is a strawman; or `soc_major_group` only, which is consistent but computed by
-  Wayfinder's resolver (the same circularity as D-013).
+  (`soc:15`). Since D-013 was fixed, the proxy comes from the *frozen* ground-truth
+  resolver, so this baseline no longer moves when Wayfinder's resolver changes. A
+  title whose occupations span several major groups gets no proxy. The alternatives:
+  `field` only, which covers nobody without a department and so is a strawman; or
+  `soc_major_group` only, which applies the proxy even where a real department is
+  recorded.
 - **Popularity fallback.** `none` is exactly "same-department popularity". `global`
   gives unknown departments overall popularity, which is a different and stronger
   baseline. Global popularity is the classic hard-to-beat recommender baseline.
@@ -543,12 +598,13 @@ Choices made while implementing the three required baselines:
 effort as Wayfinder. None of these is tuned. If Wayfinder is tuned on a validation
 split and the baselines are not, part of the gap is tuning effort, not method.
 
-**Observed on the synthetic smoke run** (this is structure, not a result). Under
-`occupation` labels, BM25 over titles covered only about a fifth of queries. A
-query's best BM25 match is almost always its own occupation's document, which the
-harness removes as the current role. Only token overlap *across* occupations
-remains. So this baseline's coverage depends heavily on D-013. Under
-`normalized_title` labels it behaves quite differently.
+**Superseded observation.** Before D-013 was fixed, BM25 covered only about a fifth of
+the synthetic queries under occupation labels. Its documents *were* occupations, and
+the query's own occupation was removed as the current role. Now BM25 recommends roles
+(single titles), and removing the current role happens per definition after scoring.
+On the synthetic run it covers every query at the loosest threshold. Its coverage
+still depends on D-013: under `occupation`, every role sharing the current occupation
+is removed. That is structure, not a result.
 
 ---
 

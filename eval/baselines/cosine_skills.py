@@ -27,17 +27,17 @@ class CosineSkills:
     name = "cosine_skills"
 
     def fit(self, train: TrainData) -> None:
-        holders = train.positions[["person_id", "label"]].dropna().drop_duplicates()
+        holders = train.positions[["person_id", "role"]].dropna().drop_duplicates()
         skills = train.person_skills.assign(
             skill=train.person_skills["skill"].map(raw_skill_key)
         ).drop_duplicates()
-        counts = holders.merge(skills, on="person_id").groupby(["label", "skill"]).size()
+        counts = holders.merge(skills, on="person_id").groupby(["role", "skill"]).size()
         self._index: dict[str, list[tuple[str, int]]] = defaultdict(list)
         sq: dict[str, float] = defaultdict(float)
-        for (label, skill), n in counts.items():
-            self._index[skill].append((label, int(n)))
-            sq[label] += float(n) ** 2
-        self._norm = {label: math.sqrt(v) for label, v in sq.items()}
+        for (role, skill), n in counts.items():
+            self._index[skill].append((role, int(n)))
+            sq[role] += float(n) ** 2
+        self._norm = {role: math.sqrt(v) for role, v in sq.items()}
 
     def recommend(self, query: Query, k: int) -> list[Recommendation]:
         q = {raw_skill_key(s) for s in query.skills}
@@ -46,9 +46,9 @@ class CosineSkills:
             return []
         dot: dict[str, float] = defaultdict(float)
         for skill in q:
-            for label, n in self._index.get(skill, ()):
-                dot[label] += n
+            for role, n in self._index.get(skill, ()):
+                dot[role] += n
         q_norm = math.sqrt(len(q))
-        scored = [(label, v / (q_norm * self._norm[label])) for label, v in dot.items()]
-        scored.sort(key=lambda ls: (-ls[1], ls[0]))
-        return [Recommendation(label, score) for label, score in scored[:k]]
+        scored = [(role, v / (q_norm * self._norm[role])) for role, v in dot.items()]
+        scored.sort(key=lambda rs: (-rs[1], rs[0]))
+        return [Recommendation(role, score) for role, score in scored[:k]]

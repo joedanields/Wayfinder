@@ -9,8 +9,6 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-MethodName = Literal["cosine_skills", "dept_popularity", "bm25_titles"]
-
 
 class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -39,10 +37,12 @@ class SplitConfig(_Strict):
     internal_moves_only: bool = False
 
 
-class LabelConfig(_Strict):
-    # D-013: what counts as a correct prediction.
-    strategy: Literal["occupation", "normalized_title", "soc_major_group"] = "occupation"
+class TruthConfig(_Strict):
+    # D-013. Both correctness definitions (strict title, frozen-resolver occupation)
+    # are always computed and reported; there is no switch to turn either off. These
+    # keys only set how edge cases are treated.
     drop_same_label_moves: bool = True
+    occupation_ambiguous: Literal["accept_any", "drop"] = "accept_any"
 
 
 class ThinningConfig(_Strict):
@@ -72,18 +72,28 @@ class ThinningConfig(_Strict):
 class MetricsConfig(_Strict):
     precision_k: int = Field(5, ge=1)
     recall_k: int = Field(10, ge=1)
-    # Recommendations requested per query. MRR is computed over these.
+    # Recommendations kept per query after labelling. MRR and the retrieval ceiling
+    # are computed over these.
     k_max: int = Field(100, ge=1)
-    # D-015: a recommendation is shown, and so counts for coverage, iff score > min_score.
-    min_score: float = 0.0
-    min_score_overrides: dict[str, float] = Field(default_factory=dict)
+    # D-015: coverage is a curve over each method's own score thresholds. These keys
+    # set how finely the curve is sampled and which points are tabulated. None of
+    # them is a threshold on any method.
+    curve_points: int = Field(21, ge=2)
+    coverage_targets: tuple[float, ...] = (0.8, 0.5, 0.2)
     n_bootstrap: int = Field(1000, ge=0)
     ci_level: float = Field(0.95, gt=0.0, lt=1.0)
     seed: int = 0
 
+    @field_validator("coverage_targets")
+    @classmethod
+    def _targets_in_unit_interval(cls, v: tuple[float, ...]) -> tuple[float, ...]:
+        if any(not 0.0 < c <= 1.0 for c in v):
+            raise ValueError("coverage_targets must be in (0, 1]")
+        return tuple(sorted(set(v), reverse=True))
+
 
 class BaselineConfig(_Strict):
-    methods: tuple[MethodName, ...] = ("cosine_skills", "dept_popularity", "bm25_titles")
+    # All three baselines are always run (CLAUDE.md); there is no switch to drop one.
     # D-016: baseline details that decide whether the comparison is fair.
     department_source: Literal["field", "soc_major_group", "auto"] = "auto"
     popularity_fallback: Literal["none", "global"] = "none"
@@ -92,13 +102,13 @@ class BaselineConfig(_Strict):
 
 
 class EvalConfig(_Strict):
-    # Wayfinder config supplying O*NET paths and title resolution (for occupation
-    # labels and the department proxy). None means configs/default.yaml.
+    # Wayfinder config supplying O*NET paths (the frozen resolver reads the alias table
+    # from the ingested IR). None means configs/default.yaml.
     wayfinder_config: Path | None = None
     output_dir: Path = Path("artifacts/eval")
     data: DataConfig = DataConfig()
     split: SplitConfig = SplitConfig()
-    labels: LabelConfig = LabelConfig()
+    truth: TruthConfig = TruthConfig()
     thinning: ThinningConfig = ThinningConfig()
     metrics: MetricsConfig = MetricsConfig()
     baselines: BaselineConfig = BaselineConfig()

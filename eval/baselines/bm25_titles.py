@@ -1,17 +1,18 @@
 """Baseline 3: BM25 over title text.
 
-Each candidate role is one document: the distinct normalised titles of every training
-position with that label. The query is the person's current title. This recommends
-roles whose titles *look like* the current one. That is a strong baseline for
-promotions and lateral moves between similar-sounding titles, and a weak one for
-genuine role changes. It uses the same BM25 implementation as the title resolver.
+Each candidate role is one document: its frozen-normalised title. The query is the
+person's current title, normalised by the same frozen rules. This recommends roles
+whose titles *look like* the current one. That is strong for promotions and lateral
+moves between similar-sounding titles, and weak for genuine role changes.
+Tokenisation uses the frozen ground-truth normaliser, so this baseline does not move
+when Wayfinder's normalisation changes. The BM25 formula is the shared one.
 """
 
 from __future__ import annotations
 
 from eval.protocol import Query, Recommendation, TrainData
+from eval.truth.normalize_v1 import normalize_title
 from wayfinder.text.bm25 import BM25Index
-from wayfinder.text.normalize import normalize_title
 
 
 class BM25Titles:
@@ -22,14 +23,9 @@ class BM25Titles:
         self.b = b
 
     def fit(self, train: TrainData) -> None:
-        pos = train.positions.dropna(subset=["label"])
-        titles = pos.assign(norm=pos["title"].map(normalize_title)).drop_duplicates(
-            ["label", "norm"]
-        )
-        docs = titles.groupby("label")["norm"].agg(lambda s: " ".join(s).split())
-        self._labels = list(docs.index)
-        self._index = BM25Index(list(docs), k1=self.k1, b=self.b)
+        self._roles = sorted(train.candidate_roles)
+        self._index = BM25Index([role.split() for role in self._roles], k1=self.k1, b=self.b)
 
     def recommend(self, query: Query, k: int) -> list[Recommendation]:
         tokens = normalize_title(query.current_title).split()
-        return [Recommendation(self._labels[i], score) for i, score in self._index.top_k(tokens, k)]
+        return [Recommendation(self._roles[i], s) for i, s in self._index.top_k(tokens, k)]

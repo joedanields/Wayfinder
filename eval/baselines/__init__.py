@@ -1,4 +1,4 @@
-"""The three baselines CLAUDE.md requires, always reported together."""
+"""The three baselines CLAUDE.md requires, always run and reported together."""
 
 from __future__ import annotations
 
@@ -7,6 +7,8 @@ from eval.baselines.cosine_skills import CosineSkills
 from eval.baselines.dept_popularity import DeptPopularity
 from eval.config import BaselineConfig
 from eval.protocol import Recommender
+
+BASELINE_NAMES = ("cosine_skills", "dept_popularity", "bm25_titles")
 
 
 def make_baseline(name: str, config: BaselineConfig) -> Recommender:
@@ -19,4 +21,4 @@ def make_baseline(name: str, config: BaselineConfig) -> Recommender:
     raise ValueError(f"unknown baseline {name!r}")
 
 
-__all__ = ["BM25Titles", "CosineSkills", "DeptPopularity", "make_baseline"]
+__all__ = ["BASELINE_NAMES", "BM25Titles", "CosineSkills", "DeptPopularity", "make_baseline"]

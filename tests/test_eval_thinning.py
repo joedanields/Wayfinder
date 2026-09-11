@@ -12,9 +12,9 @@ EDGES = (0, 1, 2, 4, 6, 11, 21)
 
 def case(pid: str, n_skills: int) -> EvalCase:
     skills = tuple(f"skill{i:02d}" for i in range(n_skills))
-    q = Query(pid, pid, pd.Timestamp("2018-01-01"), "Title", "label", None, 100, (), skills,
+    q = Query(pid, pid, pd.Timestamp("2018-01-01"), "Title", "title", None, 100, (), skills,
               n_skills)  # fmt: skip
-    return EvalCase(q, frozenset({"next"}))
+    return EvalCase(q, "Next Title")
 
 
 @pytest.mark.parametrize(
@@ -41,7 +41,7 @@ def test_simulated_thinning_is_nested() -> None:
     assert s["p@0"] == set()
     assert s["p@0"] < s["p@1"] < s["p@3"] < s["p@5"] < s["p@full"]
     assert len(s["p@full"]) == 6
-    assert all(v.truth == frozenset({"next"}) for v in out.values())
+    assert all(v.next_title == "Next Title" for v in out.values())
     assert all(v.query.full_n_skills == 6 for v in out.values())
 
 
