@@ -37,3 +37,13 @@ priors:
   domain_balance: none                # D-008  none | equal_mass
   aggregation: max                    # D-009  max | sum
   source: onet                        # D-011  postings: TBD, no dataset yet
+
+graph:
+  skill:
+    weighting: npmi                   # D-018  npmi | cosine
+    min_support: 2                    # D-018  occupations where both skills appear
+    top_k: 20                         # D-018  neighbours kept per skill
+    min_weight: 0.0                   # D-018  an edge must beat this weight
+  transition:
+    node: occupation                  # D-019  occupation | title
+    min_count: 1                      # D-019  moves needed to keep an edge

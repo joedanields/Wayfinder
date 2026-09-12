@@ -76,11 +76,31 @@ class PriorConfig(_Strict):
     source: Literal["onet"] = "onet"
 
 
+class SkillGraphConfig(_Strict):
+    # D-018: how skill co-occurrence is weighted and pruned.
+    weighting: Literal["npmi", "cosine"] = "npmi"
+    min_support: int = Field(2, ge=1)
+    top_k: int = Field(20, ge=1)
+    min_weight: float = Field(0.0, ge=-1.0, le=1.0)
+
+
+class TransitionGraphConfig(_Strict):
+    # D-019: what a node is, and the smallest edge worth keeping.
+    node: Literal["occupation", "title"] = "occupation"
+    min_count: int = Field(1, ge=1)
+
+
+class GraphConfig(_Strict):
+    skill: SkillGraphConfig = SkillGraphConfig()
+    transition: TransitionGraphConfig = TransitionGraphConfig()
+
+
 class WayfinderConfig(_Strict):
     paths: PathsConfig = PathsConfig()
     ontology: OntologyConfig = OntologyConfig()
     titles: TitleConfig = TitleConfig()
     priors: PriorConfig = PriorConfig()
+    graph: GraphConfig = GraphConfig()
 
 
 def load_config(path: Path | None = None) -> WayfinderConfig:

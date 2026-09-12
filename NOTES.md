@@ -158,3 +158,30 @@ rebuilds it from config. `wayfinder build-prior` writes the artefact to
 `artifacts/priors/<config digest>/`: profiles, idf, ontology, the full config, and the
 hashes of the O*NET files it came from. So a quoted distribution can always be traced
 back to the exact config and data that produced it.
+
+### 2026-09-12 — Graphs use networkx, but persist as parquet
+
+networkx is the CLAUDE.md stack's graph library, so it is what holds the graphs in
+memory. Artefacts are written as `nodes.parquet` + `edges.parquet` + `graph.json`
+rather than pickled graphs: portable, inspectable with pandas, and not tied to a
+networkx version. `graph.json` carries the config, provenance and counts.
+
+### 2026-09-12 — Co-occurrence by blocked dense matrix products, not scipy.sparse
+
+scipy is not in the stack, and the occupation-by-skill matrix is small (about 900 x
+10k, or 36 MB dense). Co-occurrence is computed as blocked matrix products, sized so
+the pair matrix stays a few million cells whatever the vocabulary. That keeps memory
+bounded without a new dependency.
+
+### 2026-09-12 — Hierarchy links are not edges in the skill graph
+
+The example -> commodity links already act when the granularity strategy projects
+evidence (D-001, D-003). Adding them as graph edges would let the same relation
+contribute twice: once through the projection and once through graph-adjacent
+evidence.
+
+### 2026-09-12 — The transition graph enforces its own cutoff
+
+`TransitionGraph.build` raises if handed a move starting at or after the cutoff,
+rather than trusting the caller to filter. The graph feeds a recommender, so a leak
+here would reach every metric, and the guard costs one comparison.

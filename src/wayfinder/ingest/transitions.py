@@ -121,3 +121,10 @@ def load_career_data(
     sk = coerce(skills, PERSON_SKILLS, str(skills_path))
     sk, w2 = clean_skills(sk, set(pos["person_id"]))
     return CareerData(pos, sk, w1 + w2)
+
+
+def load_positions(path: Path, column_map: Mapping[str, str] | None = None) -> pd.DataFrame:
+    """Positions only, validated and cleaned. For tools that need no profile skills."""
+    frame = _read_any(Path(path)).rename(columns=dict(column_map or {}))
+    positions, _ = clean_positions(coerce(frame, POSITIONS, str(path)))
+    return positions

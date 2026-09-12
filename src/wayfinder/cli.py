@@ -82,6 +82,68 @@ def _cmd_build_prior(args: argparse.Namespace, cfg: WayfinderConfig) -> int:
     return 0
 
 
+def _cmd_build_skill_graph(args: argparse.Namespace, cfg: WayfinderConfig) -> int:
+    from wayfinder.graph import SkillGraph
+    from wayfinder.ontology.skills import SkillOntology
+    from wayfinder.priors.profiles import occupation_profiles
+
+    ir = _load_ir(cfg)
+    ontology = SkillOntology.build(ir, cfg.ontology)
+    profiles = occupation_profiles(ir, ontology, cfg.priors)
+    source = {
+        "onet_release": ir.manifest.get("onet_release"),
+        "ontology": cfg.ontology.model_dump(mode="json"),
+        "priors": cfg.priors.model_dump(mode="json"),
+    }
+    graph = SkillGraph.build(profiles, ontology.vocabulary, cfg.graph.skill, source)
+    out = Path(cfg.paths.artifacts) / "graphs" / "skill" / config_digest(cfg)
+    graph.save(out)
+    meta = graph.meta
+    print(
+        f"skill graph [{cfg.graph.skill.weighting}]: {meta['n_nodes']} nodes, "
+        f"{meta['n_edges']} edges, {meta['isolated_nodes']} isolated"
+    )
+    print(f"written to {out}")
+    return 0
+
+
+def _cmd_build_transition_graph(args: argparse.Namespace, cfg: WayfinderConfig) -> int:
+    import pandas as pd
+
+    from wayfinder.graph import TransitionGraph, make_node_fn, moves_from_positions
+    from wayfinder.ingest.transitions import load_positions
+
+    cutoff = pd.Timestamp(args.cutoff)
+    moves = moves_from_positions(load_positions(args.positions), cutoff)
+    resolver = None
+    if cfg.graph.transition.node == "occupation":
+        from wayfinder.ontology.titles import TitleResolver
+
+        resolver = TitleResolver.from_ir(_load_ir(cfg), cfg.titles)
+    graph = TransitionGraph.build(
+        moves,
+        make_node_fn(cfg.graph.transition, resolver),
+        cutoff,
+        cfg.graph.transition,
+        {"positions": str(args.positions)},
+    )
+    out = (
+        Path(cfg.paths.artifacts)
+        / "graphs"
+        / "transition"
+        / f"{config_digest(cfg)}_{cutoff.date().isoformat()}"
+    )
+    graph.save(out)
+    meta = graph.meta
+    print(
+        f"transition graph [{cfg.graph.transition.node}, cutoff {meta['cutoff']}]: "
+        f"{meta['n_nodes']} nodes, {meta['n_edges']} edges, "
+        f"{meta['moves_unresolved']} move(s) with an unresolvable title"
+    )
+    print(f"written to {out}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="wayfinder", description=__doc__)
     parser.add_argument("-v", "--verbose", action="store_true", help="debug logging")
@@ -111,6 +173,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("build-prior", help="write the title prior artefact to artifacts/")
     p.set_defaults(func=_cmd_build_prior)
+    p = sub.add_parser("build-skill-graph", help="write the skill co-occurrence graph")
+    p.set_defaults(func=_cmd_build_skill_graph)
+
+    p = sub.add_parser("build-transition-graph", help="write the role transition graph")
+    p.add_argument("--positions", type=Path, required=True, help="positions CSV or parquet")
+    p.add_argument("--cutoff", required=True, help="YYYY-MM-DD; later moves are refused")
+    p.set_defaults(func=_cmd_build_transition_graph)
+
     return parser
 
 
@@ -122,7 +192,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     try:
         return args.func(args, load_config(args.config))
-    except (FileNotFoundError, SchemaError) as exc:
+    except (FileNotFoundError, SchemaError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 

@@ -13,6 +13,7 @@ authors = [{ name = "Joe Daniel A" }]
 # faiss-cpu, networkx, lightgbm, fastapi, uvicorn) are added when the code that uses
 # them lands, not before.
 dependencies = [
+    "networkx>=3.2",
     "numpy>=1.26",
     "pandas>=2.2",
     "pyarrow>=15",

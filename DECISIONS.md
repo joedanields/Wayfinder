@@ -37,6 +37,8 @@ off, with date), `SUPERSEDED`.
 | D-015 | Coverage as a curve, and how it is sampled | `metrics.curve_points`, `metrics.coverage_targets` | 21 per-method quantile thresholds; operating points at overall coverage 0.8/0.5/0.2, chosen globally | PARTLY DECIDED (curve not point: author, 2026-09-11; sampling and summary open) |
 | D-016 | Baseline fairness details | `baselines.department_source`, `baselines.popularity_fallback` | `auto`, `none` | OPEN |
 | D-017 | Skill-snapshot leakage | none (needs a mitigation decision) | accepted and documented | OPEN |
+| D-018 | Skill co-occurrence weighting and pruning | `graph.skill.*` | `npmi`, support >= 2, top 20 per skill | OPEN |
+| D-019 | Transition graph node granularity | `graph.transition.node`, `graph.transition.min_count` | `occupation`, keep every observed move | OPEN |
 
 Not yet arisen (see the end of this file): evidence-tier confidence weights, negative
 sampling, and interpretation of results.
@@ -631,6 +633,82 @@ skill-based methods*, and it grows with profile richness.
 where the headline claims "comparable". If Wayfinder and the cosine baseline are both
 inflated there, "comparable on rich profiles" may be an artefact. "Better on thin
 profiles" is less affected. The synthetic world reproduces this leak by construction.
+
+---
+
+## D-018 — Skill co-occurrence: what an edge means, and how many survive
+
+- **Status:** OPEN
+- **Config keys:** `graph.skill.weighting` (`npmi`), `graph.skill.min_support` (2),
+  `graph.skill.top_k` (20), `graph.skill.min_weight` (0.0)
+- **Code:** `src/wayfinder/graph/skill_graph.py`
+
+**The question.** Two skills are linked when the same occupations use both. How should
+that link be weighted, and how many links should survive?
+
+| Option | What it buys | What it costs |
+|---|---|---|
+| `npmi` (default) | Normalises away how common each skill is, so "Python with SQL" beats "Python with Reading Comprehension". Bounded in [-1, 1], and negative means rarer than chance, which gives a natural cut at zero. | Rewards rare pairs. Two tools that one occupation lists together score 1.0 on a single occupation's evidence, so `min_support` is the only guard. |
+| `cosine` | Simple, stable, always in [0, 1], and degrades gracefully with continuous weights. | Ubiquitous skills look similar to everything. On the fixture, Programming and "Computers and Electronics" score 0.97. |
+| raw count, or weighted Jaccard (neither implemented) | A count is trivially interpretable; Jaccard matches the set-overlap intuition. | Counts make every generic skill a hub. Weighted Jaccard needs a per-pair min and max, which no matrix product gives, so it costs O(skills^2 x occupations). |
+
+**Sparsification.** A pair needs `min_support` occupations (2), a weight above
+`min_weight` (0), and a place in the `top_k` (20) neighbours of at least one of its
+skills.
+
+**Observed on the fixture** (synthetic values: this is the mechanism, not a result).
+With `min_support: 2`, 16 of 53 skills end up isolated, because each is a tool that
+only one occupation lists. Real O*NET has many such tools, so expect the same effect
+at a larger scale: raising `min_support` silently removes the most specific skills
+from the graph-adjacent tier.
+
+**What breaks it.**
+
+1. **It inherits the priors' choices** (D-007..D-009). Under `frequency` with no
+   domain balance, every listed tool has weight 1.0 and every rated element a middling
+   weight, so co-occurrence is dominated by tools. Change D-008 and this graph changes.
+2. **O*NET co-occurrence is not human co-occurrence.** It says "the same jobs use
+   both", not "people who know one tend to know the other". Career profiles would give
+   the second, but their skill snapshots leak past the cutoff (D-017) and would tie the
+   graph to the eval's training split. Not implemented; worth considering.
+3. **Few documents.** There are only about 900 occupations, each listing many skills,
+   so soft counts for rare pairs are noisy.
+4. **Symmetry.** The graph is undirected, so "Python implies programming" is the same
+   edge as its converse. An asymmetric association (a conditional probability) is a
+   different design, and arguably the right one for spreading evidence.
+
+---
+
+## D-019 — Transition graph: what a node is
+
+- **Status:** OPEN
+- **Config keys:** `graph.transition.node` (`occupation`),
+  `graph.transition.min_count` (1)
+- **Code:** `src/wayfinder/graph/transition_graph.py`
+
+| Option | What it buys | What it costs |
+|---|---|---|
+| `occupation` (default) | Denser: title variants collapse, so counts accumulate. An unseen title still lands on a node through the resolver. | Promotions disappear into self-moves. On the fixture, Software Engineer to Senior Software Engineer becomes a self-move, so the graph cannot propose a step up. It also depends on the live resolver, so resolver errors become graph errors, and two genuinely different roles that share a SOC code merge. |
+| `title` | Keeps seniority steps and distinct roles, with no model inside the graph. | Sparse: every variant is its own node, and an unseen title is unreachable. |
+
+**Self-moves are counted, not edges.** P(next | current) is normalised over moves that
+change role, because that is what retrieval is asked for. The alternative is to keep
+self-loops and let "stay" be recommendable, which changes the product question and
+pairs with `truth.drop_same_label_moves` (D-013).
+
+**`min_count: 1`** keeps every observed move: maximum recall, but a role that one
+person left once gets a probability-1.0 edge.
+
+**What breaks it.**
+
+1. With occupation nodes, the transition graph *cannot* suggest a seniority step. The
+   adjacent-seniority heuristic in retrieval is then the only route to one, which puts
+   a lot of weight on a hand-written rule.
+2. Probabilities are maximum likelihood with no smoothing, so thin nodes give
+   confident-looking edges. Laplace or Dirichlet smoothing is the fix and needs a
+   pseudo-count, which is another number to justify.
+3. The graph is only as good as the career data, which does not exist yet. Every
+   number it produces is **TBD**.
 
 ---
 
