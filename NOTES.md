@@ -214,3 +214,15 @@ become dense embeddings; the `similar()` method is the seam where it would go.
 to normalising the title. Role ids are frozen-normalised titles produced by the
 harness, and Wayfinder's own normaliser is a copy of that frozen one today. Passing the
 id avoids depending on those two staying identical.
+
+### 2026-09-12 — The Wayfinder adapter is the only harness module that imports the model
+
+`eval/methods/wayfinder_v0.py` wraps profile building and retrieval behind the
+`Recommender` protocol. Everything else in the harness, ground truth included, stays
+independent of the system under test (D-013), and `tests/test_truth.py` enforces it.
+`eval/retrieval_strategies.py` holds the strategy *names* so the report and its tests
+can refer to them without importing model code.
+
+The adapter keeps to Wayfinder's own candidate budget rather than the larger number
+the harness asks for: retrieval's recall ceiling should be the model's decision
+(D-026), and the harness truncates again after mapping roles into label space.

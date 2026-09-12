@@ -101,6 +101,13 @@ class BaselineConfig(_Strict):
     bm25_b: float = Field(0.75, ge=0.0, le=1.0)
 
 
+class ModelConfig(_Strict):
+    """Wayfinder itself, run alongside the three baselines."""
+
+    # Empty tuple runs baselines only, which is the ablation.
+    models: tuple[Literal["wayfinder"], ...] = ("wayfinder",)
+
+
 class EvalConfig(_Strict):
     # Wayfinder config supplying O*NET paths (the frozen resolver reads the alias table
     # from the ingested IR). None means configs/default.yaml.
@@ -112,6 +119,7 @@ class EvalConfig(_Strict):
     thinning: ThinningConfig = ThinningConfig()
     metrics: MetricsConfig = MetricsConfig()
     baselines: BaselineConfig = BaselineConfig()
+    wayfinder: ModelConfig = ModelConfig()
 
 
 def load_eval_config(path: Path | None) -> EvalConfig:

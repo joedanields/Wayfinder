@@ -9,7 +9,7 @@ FIXTURES = Path(__file__).parent / "fixtures"
 ONET_FIXTURE = FIXTURES / "onet"
 
 
-@pytest.fixture
+@pytest.fixture(scope="session")
 def onet_fixture_dir() -> Path:
     """Read-only path to the committed miniature O*NET release."""
     return ONET_FIXTURE

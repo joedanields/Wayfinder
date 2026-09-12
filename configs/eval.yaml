@@ -50,6 +50,10 @@ metrics:
   ci_level: 0.95
   seed: 0
 
+# Wayfinder itself, run alongside the baselines. Empty list = baselines only.
+wayfinder:
+  models: [wayfinder]
+
 # All three baselines always run.
 baselines:
   department_source: auto            # D-016  field | soc_major_group | auto

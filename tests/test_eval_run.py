@@ -12,7 +12,9 @@ from pydantic import ValidationError
 
 from eval.baselines import BASELINE_NAMES
 from eval.config import EvalConfig, load_eval_config
-from eval.run import main, run
+from eval.methods import WayfinderV0
+from eval.retrieval_strategies import STRATEGY_NAMES
+from eval.run import build_methods, main, run
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -33,8 +35,9 @@ def _wayfinder_yaml(tmp_path: Path, onet_raw: Path) -> Path:
     return wf
 
 
-@pytest.fixture
-def smoke_config(tmp_path: Path, onet_fixture_dir: Path) -> EvalConfig:
+@pytest.fixture(scope="module")
+def smoke_config(tmp_path_factory, onet_fixture_dir: Path) -> EvalConfig:
+    tmp_path = tmp_path_factory.mktemp("smoke")
     base = load_eval_config(REPO / "configs" / "eval_smoke.yaml")
     return base.model_copy(
         update={
@@ -45,7 +48,7 @@ def smoke_config(tmp_path: Path, onet_fixture_dir: Path) -> EvalConfig:
     )
 
 
-@pytest.fixture
+@pytest.fixture(scope="module")
 def smoke_run(smoke_config: EvalConfig) -> Path:
     return run(smoke_config).parent
 
@@ -75,7 +78,7 @@ def test_report_has_both_definitions_and_curves_not_a_coverage_point(smoke_run: 
 def test_curves_are_monotone_and_bounded(smoke_run: Path) -> None:
     curves = pd.read_csv(smoke_run / "curves.csv", dtype={"bucket": str})
     assert set(curves["definition"]) == {"strict_title", "occupation"}
-    assert set(curves["method"]) == set(BASELINE_NAMES)
+    assert set(curves["method"]) == {*BASELINE_NAMES, "wayfinder"}
     for _, g in curves.groupby(["definition", "method", "bucket"]):
         cov = g.sort_values("threshold")["coverage"].to_numpy()
         assert (cov[:-1] >= cov[1:] - 1e-12).all()
@@ -120,3 +123,38 @@ def test_missing_career_data_exits_2_with_pointer(
     )
     assert main(["--config", str(cfg)]) == 2
     assert "data/README.md" in capsys.readouterr().err
+
+
+def test_wayfinder_runs_beside_the_baselines(smoke_run: Path) -> None:
+    header = json.loads((smoke_run / "header.json").read_text("utf-8"))
+    assert header["methods"] == [*BASELINE_NAMES, "wayfinder"]
+    assert header["invalid_recommendations"]["wayfinder"] == 0
+
+
+def test_wayfinder_covers_thin_profiles_that_skill_cosine_cannot(smoke_run: Path) -> None:
+    """Structural, not a result: with zero skills recorded, a title-only profile still
+    produces candidates, while a baseline that only knows skill strings cannot."""
+    ops = pd.read_csv(smoke_run / "operating_points.csv", dtype={"bucket": str, "target": str})
+    zero = ops[(ops["bucket"] == "0") & (ops["target"] == "max")].set_index(
+        ["definition", "method"]
+    )
+    for definition in ("strict_title", "occupation"):
+        assert zero.loc[(definition, "cosine_skills"), "coverage"] == 0.0
+        assert zero.loc[(definition, "wayfinder"), "coverage"] > 0.0
+
+
+def test_provenance_names_the_strategy_that_surfaced_each_hit(smoke_run: Path) -> None:
+    provenance = pd.read_csv(smoke_run / "provenance.csv")
+    assert set(provenance["method"]) == {"wayfinder"}
+    assert set(provenance["strategy"]) <= set(STRATEGY_NAMES)
+    assert provenance["share_of_hits"].between(0, 1).all()
+    assert (smoke_run / "report.md").read_text("utf-8").count("### Retrieval provenance") == 2
+
+
+def test_wayfinder_can_be_switched_off(smoke_config: EvalConfig) -> None:
+    baselines_only = smoke_config.model_copy(
+        update={"wayfinder": smoke_config.wayfinder.model_copy(update={"models": ()})}
+    )
+    assert [m.name for m in build_methods(baselines_only, None, None)] == list(BASELINE_NAMES)
+    methods = build_methods(smoke_config, None, None)
+    assert isinstance(methods[-1], WayfinderV0)

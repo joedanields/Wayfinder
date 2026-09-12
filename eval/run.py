@@ -28,6 +28,7 @@ import pandas as pd
 from eval.baselines import BASELINE_NAMES, make_baseline
 from eval.config import EvalConfig, load_eval_config
 from eval.departments import DepartmentResolver
+from eval.methods import WayfinderV0
 from eval.protocol import Recommendation, Recommender, TrainData
 from eval.report import write_report
 from eval.scoring import score_definition
@@ -68,8 +69,12 @@ def collect(
     return recs, invalid
 
 
-def build_methods(cfg: EvalConfig) -> list[Recommender]:
-    return [make_baseline(name, cfg.baselines) for name in BASELINE_NAMES]
+def build_methods(cfg: EvalConfig, ir, wayfinder_config) -> list[Recommender]:
+    """The three baselines always, plus Wayfinder itself unless it is switched off."""
+    methods: list[Recommender] = [make_baseline(name, cfg.baselines) for name in BASELINE_NAMES]
+    if "wayfinder" in cfg.wayfinder.models:
+        methods.append(WayfinderV0(ir, wayfinder_config))
+    return methods
 
 
 def run(cfg: EvalConfig) -> Path:
@@ -84,7 +89,7 @@ def run(cfg: EvalConfig) -> Path:
     queries = thin_cases(cases, cfg.thinning)
 
     m = cfg.metrics
-    methods = build_methods(cfg)
+    methods = build_methods(cfg, ir, wf)
     names = [method.name for method in methods]
     # A few extra, because current-role labels are removed after expansion.
     recs, invalid = collect(methods, train, queries, m.k_max + 10)
