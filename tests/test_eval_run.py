@@ -158,3 +158,14 @@ def test_wayfinder_can_be_switched_off(smoke_config: EvalConfig) -> None:
     assert [m.name for m in build_methods(baselines_only, None, None)] == list(BASELINE_NAMES)
     methods = build_methods(smoke_config, None, None)
     assert isinstance(methods[-1], WayfinderV0)
+
+
+def test_report_template_matches_the_generated_structure(smoke_run: Path) -> None:
+    """eval/REPORT_TEMPLATE.md must be the exact shape a real run fills in, so the
+    template cannot drift away from the generator."""
+    template = (REPO / "eval" / "REPORT_TEMPLATE.md").read_text("utf-8")
+    generated = (smoke_run / "report.md").read_text("utf-8")
+    headings = [line for line in template.splitlines() if line.startswith("#")]
+    assert headings == [line for line in generated.splitlines() if line.startswith("#")]
+    assert "TBD" in template
+    assert "TEMPLATE, NOT A RESULT" in template

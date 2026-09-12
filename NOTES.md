@@ -226,3 +226,11 @@ can refer to them without importing model code.
 The adapter keeps to Wayfinder's own candidate budget rather than the larger number
 the harness asks for: retrieval's recall ceiling should be the model's decision
 (D-026), and the harness truncates again after mapping roles into label space.
+
+### 2026-09-12 — The report template is pinned to the generator
+
+`eval/REPORT_TEMPLATE.md` is the exact structure a real run fills in, with every number
+TBD. A test compares its headings against a freshly generated report, so the two cannot
+drift: change the report and the template fails until it is updated. The generated
+report also carries its own caveats section, so a number cannot travel without the
+warnings attached to it.

@@ -42,6 +42,28 @@ SYNTHETIC_BANNER = (
 )
 
 
+CAVEATS = """## Caveats to read with these numbers
+
+- **Ground truth is independent of the resolver under test, but not of its data**
+  (D-013). The frozen resolver and Wayfinder read the same O*NET alias table, so an
+  error in that table is shared by both and can still count as a hit.
+- **Coverage is a curve, not a number** (D-015). Any single operating-point row quoted
+  on its own re-creates the problem that curve exists to remove.
+- **Profile skills are an undated snapshot** (D-017), usually scraped after the cutoff,
+  so every skill-based method is optimistic by an unknown amount, most of all in the
+  rich-profile buckets.
+- **The evidence-tier weights are untuned placeholders** (D-020), as are the priors'
+  domain balance (D-008) and the fusion constant (D-026), which is doing the ranking
+  until a reranker exists.
+- **Thinning is simulated by removing skills at random** (D-014), which assumes they go
+  missing at random. Real sparse profiles are not like that.
+- **The eval measures where movers go, not who moves** (D-012). People who never move,
+  or move after the horizon, are not in it.
+- **No baseline or model here is tuned** (D-016). A gap that comes from tuning effort
+  is not a gap in method.
+"""
+
+
 def _groups(g: pd.DataFrame, order: Sequence[str]) -> Iterator[tuple[str, pd.DataFrame]]:
     yield ALL, g
     for bucket in order:
@@ -313,6 +335,7 @@ def render_markdown(
             _prov_table(provenance[provenance["definition"] == name]),
             "",
         ]
+    parts += [CAVEATS, ""]
     return "\n".join(parts)
 
 
