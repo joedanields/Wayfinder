@@ -185,3 +185,17 @@ evidence.
 `TransitionGraph.build` raises if handed a move starting at or after the cutoff,
 rather than trusting the caller to filter. The graph feeds a recommender, so a leak
 here would reach every metric, and the guard costs one comparison.
+
+### 2026-09-12 — The profile keeps provenance, not just numbers
+
+Every skill in a vector records what each tier contributed, so a recommendation can be
+traced back to "you wrote this down", "your title implies it", or "it travels with
+something you have". Someone told to change jobs deserves that much. It is also how the
+tier weights (D-020) can be argued about at all: the arithmetic is visible in
+`wayfinder profile` output.
+
+### 2026-09-12 — The skill graph is optional in the profile builder
+
+Passing no graph simply empties the graph-adjacent tier, so the D-022 ablation is a
+constructor argument rather than a separate code path. Setting that tier's weight to 0
+does the same thing.

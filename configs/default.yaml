@@ -47,3 +47,22 @@ graph:
   transition:
     node: occupation                  # D-019  occupation | title
     min_count: 1                      # D-019  moves needed to keep an edge
+
+profile:
+  tiers:                              # D-020  confidence per evidence tier, untuned
+    explicit: 1.0
+    title_inferred: 0.5
+    graph_adjacent: 0.25
+  title_method_confidence:            # D-021  a fuzzy title is weaker evidence
+    exact: 1.0
+    seniority_stripped: 1.0
+    fuzzy: 0.5
+  title_weighting: frequency          # D-010  frequency to build, tf-idf to match
+  title_top_k: null                   # D-021  null = every inferred skill
+  graph_seed_tiers: [explicit]        # D-022  explicit | title_inferred
+  graph_top_k: 10                     # D-022  neighbours per seed skill
+  graph_min_weight: 0.0               # D-022
+  within_tier: max                    # D-023  max | sum
+  combine: noisy_or                   # D-023  noisy_or | max | sum
+  evidence_score: mean_confidence     # D-024  mean_confidence | saturating
+  evidence_scale: 5.0                 # D-024  only used by saturating

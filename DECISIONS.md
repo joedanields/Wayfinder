@@ -39,9 +39,14 @@ off, with date), `SUPERSEDED`.
 | D-017 | Skill-snapshot leakage | none (needs a mitigation decision) | accepted and documented | OPEN |
 | D-018 | Skill co-occurrence weighting and pruning | `graph.skill.*` | `npmi`, support >= 2, top 20 per skill | OPEN |
 | D-019 | Transition graph node granularity | `graph.transition.node`, `graph.transition.min_count` | `occupation`, keep every observed move | OPEN |
+| D-020 | **Confidence weights for the evidence tiers** | `profile.tiers.*` | explicit 1.0, title-inferred 0.5, graph-adjacent 0.25 | OPEN (**CLAUDE.md names this as yours; untuned placeholders**) |
+| D-021 | How a title's resolution method discounts its evidence | `profile.title_method_confidence`, `profile.title_weighting` | exact/stripped 1.0, fuzzy 0.5; frequency weighting | OPEN |
+| D-022 | Graph-adjacent spreading | `profile.graph_seed_tiers`, `profile.graph_top_k` | seed from explicit only, 10 neighbours, one hop | OPEN |
+| D-023 | Aggregating within a tier and combining across tiers | `profile.within_tier`, `profile.combine` | `max`, `noisy_or` | OPEN |
+| D-024 | What the evidence score means | `profile.evidence_score` | `mean_confidence` | OPEN |
 
-Not yet arisen (see the end of this file): evidence-tier confidence weights, negative
-sampling, and interpretation of results.
+Not yet arisen (see the end of this file): negative sampling and interpretation of
+results.
 
 ---
 
@@ -359,7 +364,9 @@ Comprehension" and "Microsoft Excel" carries no information.
    vector understates generic skills. Gap analysis will then report "Active
    Listening" as a gap for someone who obviously has it. Claude's recommendation:
    keep the enrichment evidence as frequency (tf), and apply idf only at matching
-   time. That is a design change for you to make.
+   time. **Now implemented as config:** `profile.title_weighting` defaults to
+   `frequency` for building a profile (D-021), while `priors.weighting` stays
+   `tfidf` for ranking and matching. Config, not a silent change.
 2. **With binary tool presence, idf rewards whatever O*NET lists for few
    occupations,** and O*NET's lists are not frequency-weighted. "Rare in O*NET" does
    not mean "distinctive in practice". Postings would fix this (D-011).
@@ -712,13 +719,124 @@ person left once gets a probability-1.0 edge.
 
 ---
 
+## D-020 — Confidence weights for the evidence tiers
+
+- **Status:** OPEN. CLAUDE.md names this as the author's decision, so the values below
+  are placeholders. **They have not been tuned, and no evaluation has been run against
+  them.**
+- **Config keys:** `profile.tiers.explicit` (1.0), `profile.tiers.title_inferred` (0.5),
+  `profile.tiers.graph_adjacent` (0.25)
+- **Code:** `src/wayfinder/profile/enrichment.py`
+
+**The question.** Three kinds of evidence say a person has a skill. What is each worth?
+
+| Setting | What it claims | What it costs |
+|---|---|---|
+| `explicit: 1.0` | A skill the person wrote down is certain. | Profile skills are self-reported, undated and often aspirational. Someone who lists "Machine Learning" after a weekend course weighs the same as a practitioner. |
+| `title_inferred: 0.5` | Half an explicit skill: the role probably involves it. | Too high and everyone in an occupation looks identical, because the vector collapses onto the occupation profile. Too low and thin profiles get nothing, which is the failure this project exists to prevent. |
+| `graph_adjacent: 0.25` | A quarter: a plausible neighbour of something they have. | Too high and the vector fills with skills the person never touched. |
+
+**Why these numbers.** They are strictly ordered (explicit > title > graph) and spaced
+by halves, so the arithmetic stays legible in the provenance. That is the entire
+argument. The ordering is defensible; the magnitudes are not.
+
+**What breaks it.**
+
+1. **The magnitudes are arbitrary.** 0.5 against 0.4 would shift every ranking
+   slightly, and nothing here distinguishes them. Choosing them on a validation split
+   makes them tuned hyperparameters, not principles, and they must never be chosen on
+   the test split.
+2. **The tiers are not independent, and the default combination assumes they are**
+   (D-023). Title-inferred evidence and graph-adjacent evidence both derive from the
+   same O*NET occupation profiles, so correlated sources get counted twice.
+3. **Absolute scale matters downstream.** Cosine is scale-invariant, so a title-only
+   vector at uniform half height ranks the same. But any absolute threshold, including
+   the evidence score used for coverage, is not scale-invariant.
+4. **One weight per tier assumes evidence inside a tier is uniform.** A skill string
+   that matched a curated alias is better evidence than one that matched a
+   vendor-stripped derived alias. A title naming one occupation is better than one
+   naming three. Only the title's resolution method is discounted today (D-021).
+
+---
+
+## D-021 — How a title's resolution method discounts its evidence
+
+- **Status:** OPEN
+- **Config keys:** `profile.title_method_confidence`
+  (exact 1.0, seniority_stripped 1.0, fuzzy 0.5), `profile.title_weighting`
+  (`frequency`), `profile.title_top_k` (null)
+
+| Setting | What it claims | What it costs |
+|---|---|---|
+| exact and seniority-stripped at 1.0 | The alias table says this title *is* that occupation. | A seniority-stripped match discards real information: a "Senior X" is not an "X". It is 1.0 because the *occupation* is the same, not because the role is. |
+| fuzzy at 0.5 | A BM25 overlap that passed the coverage gate (D-006) is a guess. | 0.5 is a guess about a guess. |
+| `title_weighting: frequency` | Follows D-010: building a profile wants P(skill \| title), while matching wants distinctiveness. | A frequency prior is dominated by generic skills, and under D-008's current defaults by listed tools. A title-only vector is therefore mostly generic mass. |
+| `title_top_k: null` | Every skill the occupation touches. | Dense vectors: on the fixture, one title yields 50+ skills. Truncating would make thin profiles sparse again, which is the opposite of the point. |
+
+**What breaks it.** P(occupation \| title) already splits weight across ambiguous
+titles (D-005), and the evidence is then discounted again by resolution method. Those
+two interact, and neither was chosen with the other in mind.
+
+---
+
+## D-022 — Graph-adjacent spreading
+
+- **Status:** OPEN
+- **Config keys:** `profile.graph_seed_tiers` (`["explicit"]`), `profile.graph_top_k`
+  (10), `profile.graph_min_weight` (0.0)
+
+| Option | What it buys | What it costs |
+|---|---|---|
+| seed from explicit only (default) | Spreads only from what the person actually claimed. | A title-only person gets no graph tier at all, so the thinnest profiles get the fewest tiers. |
+| seed from explicit and title | Thin profiles gain a third tier. | Title evidence is already diffuse, and the graph is built from the same occupation profiles, so this mostly restates the title. Nearly circular. |
+| `top_k: 10`, one hop | Bounded fan-out, easy to explain. | Ten neighbours per explicit skill is a lot of mass for the weakest tier. Multi-hop spreading (a random walk, or personalised PageRank) is the obvious extension and needs a decay parameter. |
+
+**What breaks it.** The independence claim. The skill graph comes from O*NET
+occupation co-occurrence, and so does the title tier, so graph evidence is only weakly
+independent even when seeded from explicit skills alone.
+
+---
+
+## D-023 — Aggregating within a tier and combining across tiers
+
+- **Status:** OPEN
+- **Config keys:** `profile.within_tier` (`max`), `profile.combine` (`noisy_or`)
+
+| Option | What it buys | What it costs |
+|---|---|---|
+| `within_tier: max` | Strengths stay in [0, 1], and knowing five OO languages does not make the shared commodity more certain. | Loses breadth. This is the same question as D-009 and should be settled once for both. |
+| `within_tier: sum` (capped at 1) | Breadth counts. | Saturates fast: three mediocre pieces of evidence look like certainty. |
+| `combine: noisy_or` | Treats tiers as independent observations of one latent fact. Explicit 0.5 with title 0.4 gives 0.7, and it never exceeds 1. | Independence is false (D-020, point 2), so it overstates corroborated evidence. |
+| `combine: max` | The conservative reading: a skill is only as certain as its best evidence. | Ignores corroboration completely. |
+| `combine: sum` | Additive and simple. | Needs a cap, and the cap hides how much evidence there was. |
+
+---
+
+## D-024 — What the evidence score means
+
+- **Status:** OPEN
+- **Config keys:** `profile.evidence_score` (`mean_confidence`),
+  `profile.evidence_scale` (5.0)
+
+| Option | What it reports | What it costs |
+|---|---|---|
+| `mean_confidence` (default) | How *good* the evidence was: 1.0 all explicit, 0.5 title only. Bounded, and independent of profile size. | Blind to amount: one explicit skill scores 1.0, exactly like fifty. It is also dragged toward the title tier, because a single title contributes the mass of ~50 skills. |
+| `saturating`: 1 - exp(-support / scale) | How *much* confidence-weighted evidence there is. | Needs the scale constant (5.0, arbitrary), and saturates, so rich profiles become indistinguishable. |
+
+Both numbers are computed and stored on every profile (`confidence` and `support`);
+the config only chooses which one is the headline `score`.
+
+**What breaks it.** The score exists to gate recommendations, which is what coverage
+measures (D-015). Neither variant is calibrated against "how often is the top
+recommendation right?". Until it is, the evidence score is descriptive, not a
+probability, and no report should treat it as one.
+
+---
+
 ## Not yet arisen
 
 Decisions CLAUDE.md reserves for the author that no code has needed yet:
 
-- **Confidence weights for the evidence tiers** (explicit / title-inferred /
-  graph-adjacent). They belong to the profile module, which has not been started. D-003
-  and D-010 both constrain them.
 - **Negative sampling strategy.** It belongs to the learned reranker (phase 3).
 - **Interpretation of any result.** There are no real results. Every real-data metric
   is **TBD**.

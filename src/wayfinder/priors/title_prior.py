@@ -99,15 +99,24 @@ class TitlePrior:
         return prior
 
     def from_occupations(
-        self, weights: Mapping[str, float], top_k: int | None = None
+        self,
+        weights: Mapping[str, float],
+        top_k: int | None = None,
+        weighting: str | None = None,
     ) -> tuple[ScoredSkill, ...]:
-        """Skill distribution for a known mixture of occupations."""
+        """Skill distribution for a known mixture of occupations.
+
+        ``weighting`` overrides ``priors.weighting`` for this call, because the prior
+        has two consumers that want opposite things: profile building wants frequency
+        (what the person probably has) and matching wants tf-idf (what distinguishes
+        the role). See D-010.
+        """
         acc = np.zeros(len(self.skill_ids))
         for code, w in weights.items():
             if code in self._rows and w > 0:
                 idx, tf = self._rows[code]
                 acc[idx] += w * tf
-        if self.config.weighting == "tfidf":
+        if (weighting or self.config.weighting) == "tfidf":
             acc = acc * self.idf
         total = acc.sum()
         if total <= 0:
@@ -127,11 +136,14 @@ class TitlePrior:
             for i in order
         )
 
-    def skill_distribution(self, title: str, top_k: int | None = None) -> SkillDistribution:
+    def skill_distribution(
+        self, title: str, top_k: int | None = None, weighting: str | None = None
+    ) -> SkillDistribution:
         resolution = self.resolver.resolve(title)
         weights = {m.onet_soc_code: m.weight for m in resolution.matches}
-        skills = self.from_occupations(weights, top_k)
-        return SkillDistribution(title, resolution, self.config.weighting, skills)
+        skills = self.from_occupations(weights, top_k, weighting)
+        used = weighting or self.config.weighting
+        return SkillDistribution(title, resolution, used, skills)
 
     def idf_table(self) -> pd.DataFrame:
         return pd.DataFrame(

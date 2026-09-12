@@ -144,6 +144,40 @@ def _cmd_build_transition_graph(args: argparse.Namespace, cfg: WayfinderConfig) 
     return 0
 
 
+def _cmd_profile(args: argparse.Namespace, cfg: WayfinderConfig) -> int:
+    from wayfinder.graph import SkillGraph
+    from wayfinder.priors.title_prior import TitlePrior
+    from wayfinder.profile import ProfileBuilder
+
+    prior = TitlePrior.build(_load_ir(cfg), cfg)
+    graph = None
+    if not args.no_graph:
+        graph = SkillGraph.build(prior.profiles, prior.ontology.vocabulary, cfg.graph.skill)
+    profile = ProfileBuilder(prior.ontology, prior, cfg.profile, graph).build(
+        args.skill, args.title
+    )
+    e = profile.evidence
+    print(
+        f"profile: title={args.title!r} ({e.title_method}), "
+        f"{e.n_skill_strings} skill string(s), {e.n_resolved_strings} resolved"
+    )
+    if e.unresolved_skills:
+        print(f"  unresolved: {', '.join(e.unresolved_skills)}")
+    mass = ", ".join(f"{tier}={value:.2f}" for tier, value in e.mass.items())
+    print(
+        f"  evidence score {e.score:.3f} "
+        f"(confidence {e.confidence:.3f}, support {e.support:.2f}); mass {mass}"
+    )
+    for rank, (skill_id, value) in enumerate(profile.top(args.top), start=1):
+        provenance = " ".join(
+            f"{tier[0]}={contribution:.2f}"
+            for tier, contribution in sorted(profile.provenance[skill_id].items())
+        )
+        name = prior.ontology.name(skill_id)
+        print(f"  {rank:>3}. {value:6.3f}  {skill_id:<40} {name}  [{provenance}]")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="wayfinder", description=__doc__)
     parser.add_argument("-v", "--verbose", action="store_true", help="debug logging")
@@ -180,6 +214,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--positions", type=Path, required=True, help="positions CSV or parquet")
     p.add_argument("--cutoff", required=True, help="YYYY-MM-DD; later moves are refused")
     p.set_defaults(func=_cmd_build_transition_graph)
+
+    p = sub.add_parser("profile", help="evidence-tiered skill vector for a person")
+    p.add_argument("--title", default=None, help="current job title")
+    p.add_argument("--skill", action="append", default=[], help="repeatable raw skill string")
+    p.add_argument("--top", type=int, default=20)
+    p.add_argument("--no-graph", action="store_true", help="drop the graph-adjacent tier")
+    p.set_defaults(func=_cmd_profile)
 
     return parser
 

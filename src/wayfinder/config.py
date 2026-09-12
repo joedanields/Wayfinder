@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 DEFAULT_CONFIG_PATH = Path("configs/default.yaml")
 
@@ -76,6 +76,44 @@ class PriorConfig(_Strict):
     source: Literal["onet"] = "onet"
 
 
+class EvidenceTierWeights(_Strict):
+    """D-020: confidence attached to each kind of evidence. Not tuned."""
+
+    explicit: float = Field(1.0, ge=0.0, le=1.0)
+    title_inferred: float = Field(0.5, ge=0.0, le=1.0)
+    graph_adjacent: float = Field(0.25, ge=0.0, le=1.0)
+
+
+class ProfileConfig(_Strict):
+    # D-020: how much each evidence tier is trusted.
+    tiers: EvidenceTierWeights = EvidenceTierWeights()
+    # D-021: a title resolved by fuzzy match is weaker evidence than an exact alias.
+    title_method_confidence: dict[str, Annotated[float, Field(ge=0.0, le=1.0)]] = Field(
+        default_factory=lambda: {"exact": 1.0, "seniority_stripped": 1.0, "fuzzy": 0.5}
+    )
+    # D-010 follow-up: frequency when building a profile, tf-idf when matching.
+    title_weighting: Literal["frequency", "tfidf"] = "frequency"
+    title_top_k: int | None = Field(None, ge=1)
+    # D-022: spreading evidence along the skill co-occurrence graph.
+    graph_seed_tiers: tuple[Literal["explicit", "title_inferred"], ...] = ("explicit",)
+    graph_top_k: int = Field(10, ge=1)
+    graph_min_weight: float = Field(0.0, ge=-1.0, le=1.0)
+    # D-023: combining evidence inside a tier and across tiers.
+    within_tier: Literal["max", "sum"] = "max"
+    combine: Literal["noisy_or", "max", "sum"] = "noisy_or"
+    # D-024: which number the evidence score reports.
+    evidence_score: Literal["mean_confidence", "saturating"] = "mean_confidence"
+    evidence_scale: float = Field(5.0, gt=0.0)
+
+    @field_validator("title_method_confidence")
+    @classmethod
+    def _known_methods(cls, v: dict[str, float]) -> dict[str, float]:
+        unknown = set(v) - {"exact", "seniority_stripped", "fuzzy", "none"}
+        if unknown:
+            raise ValueError(f"unknown title resolution method(s): {sorted(unknown)}")
+        return v
+
+
 class SkillGraphConfig(_Strict):
     # D-018: how skill co-occurrence is weighted and pruned.
     weighting: Literal["npmi", "cosine"] = "npmi"
@@ -101,6 +139,7 @@ class WayfinderConfig(_Strict):
     titles: TitleConfig = TitleConfig()
     priors: PriorConfig = PriorConfig()
     graph: GraphConfig = GraphConfig()
+    profile: ProfileConfig = ProfileConfig()
 
 
 def load_config(path: Path | None = None) -> WayfinderConfig:
