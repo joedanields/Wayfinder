@@ -44,6 +44,8 @@ off, with date), `SUPERSEDED`.
 | D-022 | Graph-adjacent spreading | `profile.graph_seed_tiers`, `profile.graph_top_k` | seed from explicit only, 10 neighbours, one hop | OPEN |
 | D-023 | Aggregating within a tier and combining across tiers | `profile.within_tier`, `profile.combine` | `max`, `noisy_or` | OPEN |
 | D-024 | What the evidence score means | `profile.evidence_score` | `mean_confidence` | OPEN |
+| D-025 | Seniority ladder and adjacent rungs | `retrieval.seniority_step`, `retrieval.seniority_down_weight` | one rung, down-weighted 0.5 | OPEN |
+| D-026 | Candidate budget and strategy fusion | `retrieval.max_candidates`, `retrieval.fusion` | 100 candidates, reciprocal rank fusion | OPEN (**RRF is ranking results until the reranker lands**) |
 
 Not yet arisen (see the end of this file): negative sampling and interpretation of
 results.
@@ -830,6 +832,78 @@ the config only chooses which one is the headline `score`.
 measures (D-015). Neither variant is calibrated against "how often is the top
 recommendation right?". Until it is, the evidence score is descriptive, not a
 probability, and no report should treat it as one.
+
+---
+
+## D-025 — The seniority ladder and what counts as an adjacent rung
+
+- **Status:** OPEN
+- **Config keys:** `retrieval.seniority_step` (1), `retrieval.seniority_down_weight`
+  (0.5); the ladder itself is code, in `src/wayfinder/retrieval/seniority.py`
+- **Why it exists:** with occupation nodes, the transition graph *cannot* propose a
+  promotion, because a promotion is a self-move there (D-019). Without this heuristic,
+  the most obvious internal move in any organisation is unreachable.
+
+A title is split into a function ("software engineer") and a level. The ladder is
+small on purpose: intern and trainee 0, junior and entry 1, plain titles and "I" 2,
+"senior" and "II" 3, "III", "IV", "lead", "principal" and "staff" 4. Words that name a
+different job rather than a rank ("manager", "director", "head", "chief") are left
+out, so they stay in the function key.
+
+| Option | What it buys | What it costs |
+|---|---|---|
+| step 1, both directions (default), down-weighted 0.5 | Proposes the next rung up and, more weakly, the rung down. | A step down is rarely what someone wants; 0.5 is a guess, not a measurement. |
+| up only | Matches how people talk about internal mobility. | Real careers include sideways and downward moves, especially when changing function. |
+| step 2 or more | Reaches "engineer to principal". | Skipping two rungs is rare and would crowd the candidate list. |
+
+**What breaks it.**
+
+1. **The function key is a string.** "Registered Nurse" and "Staff Nurse" have
+   different function keys ("registered nurse" against "nurse"), so the heuristic does
+   not connect them, even though one is plainly the other's neighbour. Observed on the
+   fixture. Matching on the resolved occupation instead of the string would fix that
+   case and break others, by connecting every title inside an occupation.
+2. **"Staff" is a rank here and part of an occupation name in O*NET.** The ladder reads
+   "Staff Accountant" as accountant at level 4, while the title resolver deliberately
+   does *not* strip "staff" (it is an O*NET alias). The two components disagree on
+   purpose, and the test pins the behaviour. Sharing one list would break the resolver.
+3. **The ladder is English, corporate and tech-flavoured.** "Principal" outranks
+   "senior" in software and means something different in consulting or education.
+
+---
+
+## D-026 — Candidate budget and how the strategies are fused
+
+- **Status:** OPEN
+- **Config keys:** `retrieval.strategies` (all three), `retrieval.max_candidates`
+  (100), `retrieval.vector_k` (100), `retrieval.graph_k` (50),
+  `retrieval.seniority_k` (20), `retrieval.fusion` (`rrf`), `retrieval.rrf_k` (60)
+
+**The question.** Three strategies return three ranked lists scored in
+incomparable units: a cosine in [0, 1], a transition probability, and a hand-set
+constant from the seniority rule. How should they become one list?
+
+| Option | What it buys | What it costs |
+|---|---|---|
+| `rrf` (default): sum of 1 / (60 + rank) | Needs no calibration, because only ranks matter, and it rewards roles that several strategies agree on. The constant 60 is the value from the original paper, not something tuned here. | Throws away the *margin*: a cosine of 0.9 and one of 0.11 count the same if they rank alike. A strategy that returns one excellent candidate is outvoted by two that return mediocre ones. |
+| `max` of each strategy's score, scaled by that strategy's best | Keeps some notion of strength. | Scaling by the best score in the list makes every strategy's top candidate a 1.0, so it mostly measures "was this anybody's favourite". |
+| learned fusion | The right answer, and the reranker's job (phase 3). | Needs training data and a negative-sampling decision, which has not been made. |
+
+**Budget.** Retrieval aims for recall, so it keeps up to 100 candidates and lets the
+reranker sort them out. `recall@100` is reported in every evaluation as the retrieval
+ceiling: no reranker can beat it.
+
+**What breaks it.**
+
+1. **RRF is a placeholder for a reranker, and it is doing ranking work today.** Until
+   phase 3, the fused order *is* the recommendation order, so a parameter chosen for
+   its neutrality is deciding results.
+2. **Per-strategy caps interact with fusion.** `graph_k: 50` with one node's
+   successors expanded into many roles can crowd out the vector list, because RRF only
+   sees rank.
+3. **The candidate budget bounds every downstream metric.** If the true next role is
+   not in the 100, no amount of reranking recovers it, and the loss is invisible unless
+   recall@100 is read alongside precision.
 
 ---
 

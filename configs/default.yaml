@@ -66,3 +66,16 @@ profile:
   combine: noisy_or                   # D-023  noisy_or | max | sum
   evidence_score: mean_confidence     # D-024  mean_confidence | saturating
   evidence_scale: 5.0                 # D-024  only used by saturating
+
+retrieval:
+  match_weighting: tfidf              # D-010  tfidf | frequency at match time
+  strategies: [vector, transition, seniority]   # D-026  drop one to ablate it
+  max_candidates: 100                 # D-026  retrieve broad, rerank later
+  vector_k: 100                       # D-026
+  graph_k: 50                         # D-026
+  seniority_k: 20                     # D-026
+  fusion: rrf                         # D-026  rrf | max
+  rrf_k: 60                           # D-026
+  seniority_step: 1                   # D-025  rungs up or down that count as adjacent
+  seniority_down_weight: 0.5          # D-025  a step down is weaker than a step up
+  exclude_current_role: true

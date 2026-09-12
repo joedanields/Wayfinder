@@ -199,3 +199,18 @@ tier weights (D-020) can be argued about at all: the arithmetic is visible in
 Passing no graph simply empties the graph-adjacent tier, so the D-022 ablation is a
 constructor argument rather than a separate code path. Setting that tier's weight to 0
 does the same thing.
+
+### 2026-09-12 — Role similarity uses an inverted index, not FAISS
+
+The stack lists faiss-cpu, but the catalogue is a few thousand roles over a sparse
+skill vocabulary, and a person's vector touches a few hundred skills. An inverted index
+(skill -> roles) with precomputed norms answers that exactly, with no index to build,
+no extra dependency and no approximation. FAISS earns its place when role vectors
+become dense embeddings; the `similar()` method is the seam where it would go.
+
+### 2026-09-12 — Retrieval takes the role id, not just the title
+
+`generate()` accepts the current role id (which the harness already has) and falls back
+to normalising the title. Role ids are frozen-normalised titles produced by the
+harness, and Wayfinder's own normaliser is a copy of that frozen one today. Passing the
+id avoids depending on those two staying identical.

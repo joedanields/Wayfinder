@@ -133,6 +133,27 @@ class GraphConfig(_Strict):
     transition: TransitionGraphConfig = TransitionGraphConfig()
 
 
+class RetrievalConfig(_Strict):
+    # D-010: distinctiveness at match time; the profile is built with frequency.
+    match_weighting: Literal["tfidf", "frequency"] = "tfidf"
+    # D-026: how broad the net is, and how the strategies are fused.
+    strategies: tuple[Literal["vector", "transition", "seniority"], ...] = (
+        "vector",
+        "transition",
+        "seniority",
+    )
+    max_candidates: int = Field(100, ge=1)
+    vector_k: int = Field(100, ge=1)
+    graph_k: int = Field(50, ge=1)
+    seniority_k: int = Field(20, ge=1)
+    fusion: Literal["rrf", "max"] = "rrf"
+    rrf_k: int = Field(60, ge=1)
+    # D-025: what counts as an adjacent rung on the same ladder.
+    seniority_step: int = Field(1, ge=1)
+    seniority_down_weight: float = Field(0.5, ge=0.0, le=1.0)
+    exclude_current_role: bool = True
+
+
 class WayfinderConfig(_Strict):
     paths: PathsConfig = PathsConfig()
     ontology: OntologyConfig = OntologyConfig()
@@ -140,6 +161,7 @@ class WayfinderConfig(_Strict):
     priors: PriorConfig = PriorConfig()
     graph: GraphConfig = GraphConfig()
     profile: ProfileConfig = ProfileConfig()
+    retrieval: RetrievalConfig = RetrievalConfig()
 
 
 def load_config(path: Path | None = None) -> WayfinderConfig:
